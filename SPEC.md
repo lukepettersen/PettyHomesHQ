@@ -254,7 +254,7 @@ Principles:
   already got it in 24 hours, didn't send and why). A send that **stopped** (e.g. Google disconnected) has **Resume**,
   which carries on with whoever hasn't got it. The 24-hour rule only skips people who got it from an earlier send.
 - **Attachments** *(owner request 2026-10-21)*: **📎 Attach file** on mass emails and the timeline Email
-  tab (PDFs, Word/Excel, images; up to 5 files, 24 MB total, owner request 2026-11-10; Gmail allows 25 MB). Files upload once to the private file
+  tab (PDFs, Word/Excel, images; up to 10 files (owner request 2026-11-30, was 5), 24 MB total, owner request 2026-11-10; Gmail allows 25 MB). Files upload once to the private file
   storage and go with each email; the timeline notes the file names. Needs File storage connected.
 - **Open tracking (mass emails only)** *(owner decision 2026-10-21)*: each mass email carries a tiny image;
   the first load marks it **Opened** (shown under that email on the contact's timeline, else "Not opened

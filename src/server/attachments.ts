@@ -15,7 +15,7 @@ export const MAX_ATTACH_TOTAL = MAX_ATTACH_MB * 1024 * 1024;
 export const attachmentList = z.array(z.object({
   key: z.string().max(300).refine((k) => k.startsWith(ATTACH_PREFIX) && !k.includes(".."), "That attachment isn't valid."),
   name: z.string().trim().min(1).max(160), type: z.string().max(120), size: z.number().int().min(1),
-})).max(5, "Up to 5 attachments.").optional();
+})).max(10, "Up to 10 attachments.").optional(); // 10 (owner request 2026-11-30, up from 5); the 24 MB total still applies
 
 export async function loadAttachments(list: z.infer<typeof attachmentList>): Promise<Attachment[]> {
   if (!list?.length) return [];
