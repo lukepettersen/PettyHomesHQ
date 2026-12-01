@@ -7,6 +7,7 @@ import { useSpeech } from "@/components/useSpeech";
 import { allTypes, checksOf, paperSteps, paperType, shownFields, type PaperConfig } from "@/lib/paperwork";
 import type { TeamMember } from "@/server/tasks";
 import { paperworkSetup, submitPaperwork } from "../../pipeline/paperworkActions";
+import { personFilesForEmail } from "../emailActions";
 
 // Request paperwork (SPEC.md §7.5b): pick the form, check what HQ filled in from the deal, add notes (or talk),
 // and it goes to Alyssa as a task due now, a bell alert and a text.
@@ -18,6 +19,29 @@ export function PaperworkModal({ personId, personName, legalNames = "", kind, un
   const [type, setType] = useState(kind === "listing" ? "listing" : underContract ? "amendment" : "buyerRep");
   const [values, setValues] = useState<Record<string, string>>(prefill);
   const [notes, setNotes] = useState("");
+  // Files to go with the request (owner request 2026-12-01): uploaded to their Files card, or picked from it.
+  const [files, setFiles] = useState<{ id: string; name: string }[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [theirs, setTheirs] = useState<{ id: string; name: string }[] | null>(null);
+  const upload = async (list: FileList | null) => {
+    if (!list?.length) return;
+    setUploading(true); setError("");
+    const next = [...files];
+    for (const f of Array.from(list)) {
+      const form = new FormData(); form.set("personId", personId); form.set("file", f);
+      const r = await fetch("/api/documents", { method: "POST", body: form }).catch(() => null);
+      const d = r ? ((await r.json().catch(() => ({}))) as { id?: string; name?: string; error?: string }) : {};
+      if (!r?.ok || !d.id) { setError(d.error ?? "A file didn't upload."); continue; }
+      next.push({ id: d.id, name: d.name ?? f.name });
+    }
+    setFiles(next.slice(0, 10)); setUploading(false);
+  };
+  const pickTheirs = async () => {
+    if (theirs) { setTheirs(null); return; }
+    const r = await personFilesForEmail(personId);
+    if (!r.ok) { setError(r.error); return; }
+    setTheirs(r.data!.map((d) => ({ id: d.id, name: d.name })));
+  };
   const [toId, setToId] = useState(team.find((t) => !t.isOwner)?.id ?? team[0]?.id ?? "");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -46,7 +70,7 @@ export function PaperworkModal({ personId, personName, legalNames = "", kind, un
 
   const send = () => start(async () => {
     setError("");
-    const r = await submitPaperwork({ personId, toId, request });
+    const r = await submitPaperwork({ personId, toId, request, files: files.map((f) => f.id) });
     if (!r.ok) { setError(r.error); return; }
     onSent(`Sent to ${r.data!.to}: a task due now${r.data!.texted ? " and a text" : ""}. You'll get a heads-up when it's ready to sign.`);
     router.refresh();
@@ -90,6 +114,23 @@ export function PaperworkModal({ personId, personName, legalNames = "", kind, un
             <textarea className={field} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything else to know" />
             {speech.listening && <span className="mt-1 block text-xs font-normal muted">Listening… {speech.text}</span>}
           </label>
+          <div className="text-sm sm:col-span-2">
+            <span className="font-semibold">Files</span>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {files.map((f) => <span key={f.id} className="flex items-center gap-1 rounded-full bg-sunken px-2 py-0.5">📎 {f.name}<button type="button" aria-label={`Remove ${f.name}`} className="px-0.5 hover:text-bad" onClick={() => setFiles(files.filter((x) => x.id !== f.id))}>×</button></span>)}
+              <label className={`cursor-pointer font-semibold text-accent hover:underline ${uploading ? "pointer-events-none opacity-60" : ""}`}>{uploading ? "Uploading…" : "📎 Attach file"}
+                <input type="file" multiple className="sr-only" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} /></label>
+              <button type="button" className="font-semibold text-accent hover:underline" onClick={() => void pickTheirs()} aria-expanded={!!theirs}>📁 From their files</button>
+            </div>
+            {theirs && (
+              <div className="mt-1 max-h-40 overflow-y-auto rounded-md border border-misty bg-white p-1">
+                {!theirs.length ? <p className="p-1 text-xs muted">No files on their Files card yet.</p> : theirs.map((d) => (
+                  <button key={d.id} type="button" className="block w-full truncate rounded px-2 py-1 text-left hover:bg-sunken" onClick={() => { if (!files.some((f) => f.id === d.id)) setFiles([...files, d].slice(0, 10)); setTheirs(null); }}>📄 {d.name}</button>
+                ))}
+              </div>
+            )}
+            <p className="mt-1 text-xs muted">Saved on their Files card; the task lists them so {team.find((m) => m.id === toId)?.name.split(" ")[0] ?? "they"} can open them there.</p>
+          </div>
           <label className="text-sm font-semibold sm:col-span-2">Send to
             <select className={field} value={toId} onChange={(e) => setToId(e.target.value)}>
               {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}

@@ -1597,3 +1597,6 @@ None right now. New ones get added here.
   message box no longer adds a blank line each time it saves (raw line breaks inside it are ignored; three or more
   line breaks in a row become one blank line), and bullet lists in the email have no extra space above or below, so
   the email spaces exactly like the box.
+- **Files with Request paperwork** *(owner request 2026-12-01)*: the pop-up has 📎 Attach file (saved to the contact's
+  Files card) and 📁 From their files (up to 10); the task's notes and the timeline note list them by name, so whoever
+  writes it up opens them from the Files card.

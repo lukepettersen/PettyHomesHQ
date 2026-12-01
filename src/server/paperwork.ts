@@ -37,7 +37,7 @@ export async function textTeammate(userId: string, body: string): Promise<boolea
   return true;
 }
 
-export async function requestPaperwork(from: { id: string; name: string }, personId: string, toId: string, req: PaperRequest) {
+export async function requestPaperwork(from: { id: string; name: string }, personId: string, toId: string, req: PaperRequest, fileIds: string[] = []) {
   const { steps, custom } = await loadPaperConfig();
   const problem = paperProblem(req, custom);
   if (problem) throw new UserError(problem);
@@ -47,7 +47,9 @@ export async function requestPaperwork(from: { id: string; name: string }, perso
   if (!to) throw new UserError("Pick who should write it up.");
 
   const title = paperTitle(req, person.name, custom);
-  const details = paperDetails(req, custom);
+  // Attached files (owner request 2026-12-01): saved on their Files card; the task and the note name them.
+  const docs = fileIds.length ? await db.document.findMany({ where: { id: { in: fileIds }, personId, deletedAt: null }, select: { name: true } }) : [];
+  const details = [paperDetails(req, custom), docs.length ? `📎 Files (on ${person.name}'s Files card): ${docs.map((d) => d.name).join(", ")}` : ""].filter(Boolean).join("\n");
   const name = formName(req, custom);
   // The form's steps, filled in, are checkboxes on the task (owner 2026-11-05).
   const subtasks = paperSteps(req, person.name, steps, custom, person.legalNames ?? "").map((t) => ({ title: t, done: false }));
