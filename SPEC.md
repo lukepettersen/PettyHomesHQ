@@ -1604,3 +1604,6 @@ None right now. New ones get added here.
 - **Deal buttons in the top right** *(owner request 2026-12-02)*: Mark pending / Mark closed, Fell through, Request
   paperwork, Edit contract, Make post and More sit beside the address in the deal box's top right (smaller), wrapping
   there; on a phone they go below the address.
+- **Sales follow contract edits** *(owner 2026-12-02)*: every save of a contract copies its price, commission %, list
+  price and seller contributions onto its sale (gross/net re-figured at the sale's split); before, contributions only
+  moved when the price or commission changed. A one-time pass caught up existing sales.

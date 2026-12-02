@@ -238,14 +238,28 @@ export async function syncSaleFromPa(paId: string): Promise<void> {
     // Price or commission % changed on the contract: gross and net follow (at the sale's split).
     const m = had.money;
     if (!m) { await db.saleMoney.create({ data: { saleId: had.id, price: pa.price, listPrice, contributions, commissionPct: pct, ...moneyFor(pa.price, pct, await usualSplit()), splitPct: await usualSplit() } }); return; }
-    if (m.price !== pa.price || m.commissionPct !== pct) {
-      const { gross, net } = moneyFor(pa.price, pct, m.splitPct || (await usualSplit()));
-      await db.saleMoney.update({ where: { saleId: had.id }, data: { price: pa.price, commissionPct: pct, gross, net, listPrice: listPrice || m.listPrice, contributions } });
-    } else if (listPrice && listPrice !== m.listPrice) await db.saleMoney.update({ where: { saleId: had.id }, data: { listPrice } });
+    // Every contract term follows on each save (owner 2026-12-02: seller contributions changed on the contract but
+    // the sale kept $0, because only a price or commission change used to copy anything over).
+    const upd: { price?: number; commissionPct?: number; gross?: number; net?: number; listPrice?: number; contributions?: number } = {};
+    if (m.price !== pa.price || m.commissionPct !== pct) Object.assign(upd, { price: pa.price, commissionPct: pct }, moneyFor(pa.price, pct, m.splitPct || (await usualSplit())));
+    if (listPrice && listPrice !== m.listPrice) upd.listPrice = listPrice;
+    if (contributions !== m.contributions) upd.contributions = contributions;
+    if (Object.keys(upd).length) await db.saleMoney.update({ where: { saleId: had.id }, data: upd });
     await db.salePerson.upsert({ where: { saleId_personId: { saleId: had.id, personId: pa.file.personId } }, update: {}, create: { saleId: had.id, personId: pa.file.personId } });
   } catch (e) {
     console.error("Sales: couldn't update the sale for a contract:", e instanceof Error ? e.name : "error");
   }
+}
+
+/** Once (2026-12-02): re-copies every contract's terms onto its sale, so ones edited before the fix catch up. */
+export async function resyncSalesOnce(user: SalesUser) {
+  ownerOnly(user);
+  const key = "sales.resync.2026-12-02";
+  if (await db.appSetting.findUnique({ where: { key } })) return;
+  const ok = await db.appSetting.create({ data: { key, value: new Date().toISOString() } }).then(() => true, () => false);
+  if (!ok) return;
+  const sales = await db.sale.findMany({ where: { deletedAt: null, paId: { not: null } }, select: { paId: true } });
+  for (const x of sales) if (x.paId) await syncSaleFromPa(x.paId);
 }
 
 /** Once: a sale for every contract already in HQ (active or closed), so the dashboard starts complete. */
