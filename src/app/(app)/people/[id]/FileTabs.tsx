@@ -41,7 +41,7 @@ export function FileTabs(p: Props) {
   useEffect(() => {
     const on = (ev: Event) => {
       const d = (ev as CustomEvent<ComposeRequest>).detail;
-      setCompose((cur) => (cur && cur.kind === d.kind && !d.subject ? null : { ...d, n: (cur?.n ?? 0) + 1 }));
+      setCompose((cur) => (cur && cur.kind === d.kind && !d.subject && !d.to && !cur.to ? null : { ...d, n: (cur?.n ?? 0) + 1 }));
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
     window.addEventListener(COMPOSE_EVENT, on);
@@ -82,7 +82,7 @@ export function FileTabs(p: Props) {
           {compose.kind === "send"
             ? <TextComposer personId={p.personId} {...p.text} onSent={() => undefined} />
             : <EmailComposer key={compose.n} personId={p.personId} emails={p.email.emails} templates={p.email.templates} sendsFrom={p.email.sendsFrom} ownGmail={p.email.ownGmail} canConnect={p.email.canConnect}
-                initialSubject={compose.subject ?? ""} onSent={() => setCompose(null)} suggest={(() => { const pa = current && p.contracts.find((c) => c.fileId === current.id && c.state === "active"); return pa ? dealEmails(p.forms[pa.side], pa) : []; })()} />}
+                initialSubject={compose.subject ?? ""} initialTo={compose.to} onSent={() => setCompose(null)} suggest={(() => { const pa = current && p.contracts.find((c) => c.fileId === current.id && c.state === "active"); return pa ? dealEmails(p.forms[pa.side], pa) : []; })()} />}
         </div>
       )}
       {current ? <FilePane key={current.id} {...p} file={current} onDeleted={() => setTab("timeline")} /> : p.timeline}

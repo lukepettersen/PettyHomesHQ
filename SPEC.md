@@ -1613,3 +1613,5 @@ None right now. New ones get added here.
   glance**: under contract it shows only price, seller paid closing costs and commission (owner only), then your notes
   and the post wording; before a contract it shows the file's answers. People: the role on top, the name under it, then
   email/phone, with Email / Call / Text buttons. The two cards are equal width.
+  People → Email opens HQ's email box (on the contact page, logged on this client's timeline) addressed to just that
+  person; the client can be ticked back on.

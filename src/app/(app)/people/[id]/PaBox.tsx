@@ -6,6 +6,7 @@ import { applicableDates, commissionLine, effectiveStatus, isPending, KEY_DATES,
 import { money, moneyOrPctShown, shortDay } from "@/lib/files";
 import { diffDays } from "@/lib/tasks";
 import { CallLink } from "@/components/CallCenter";
+import { requestCompose } from "./compose";
 import { fellThrough, markClosed, markPending } from "../../pipeline/paActions";
 
 // The deal box pieces for a contract (SPEC.md §7.4, layout owner-approved 2026-10-28): buttons, key-date timeline,
@@ -113,7 +114,10 @@ export function PeopleList({ people }: { people: DealPerson[] }) {
   return (
     <ul className="flex flex-col">
       {people.map((p) => {
-        const who = [isEmail(p.name) ? "" : p.name, p.company, p.other].filter(Boolean).join(" · ");
+        // "Real Tech · REALTech": the same name typed twice shows once (owner 2026-12-02).
+        const squash = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const who = [isEmail(p.name) ? "" : p.name, p.company, p.other].filter(Boolean).flatMap((x) => x.split(" · "))
+          .filter((x, i, all) => all.findIndex((y) => squash(y) === squash(x)) === i).join(" · ");
         const digits = p.phone.replace(/\D/g, "");
         return (
           <li key={p.role} className="flex items-center gap-2 border-t border-misty py-1.5 text-sm leading-snug first:border-0 first:pt-0">
@@ -123,7 +127,7 @@ export function PeopleList({ people }: { people: DealPerson[] }) {
               {(p.email || p.phone) && <span className="block break-words text-[13px] muted">{[p.email, p.phone].filter(Boolean).join(" · ")}</span>}
             </div>
             <div className="flex shrink-0 gap-1">
-              {p.email && <a className="btn px-2.5 py-0.5 text-xs" href={`mailto:${p.email}`}>Email</a>}
+              {p.email && <button type="button" className="btn px-2.5 py-0.5 text-xs" onClick={() => requestCompose("email", undefined, { value: p.email.toLowerCase(), label: `${p.role}: ${who || p.email}`, personId: null })}>Email</button>}
               {p.phone && <CallLink className="btn px-2.5 py-0.5 text-xs" number={p.phone} name={p.name}>Call</CallLink>}
               {digits.length >= 10 && <a className="btn px-2.5 py-0.5 text-xs" href={`/messages?n=${encodeURIComponent(p.phone)}`}>Text</a>}
             </div>
@@ -136,11 +140,11 @@ export function PeopleList({ people }: { people: DealPerson[] }) {
 
 /** Deal at a glance under contract: price, seller paid closing costs, commission (owner-only, stripped on the server). */
 export function GlanceMoney({ pa }: { pa: PaView }) {
-  const rows = ([["Price", money(pa.price)], ["Seller paid closing costs", pa.answers.sc ? moneyOrPctShown(pa.answers.sc) : ""],
+  const rows = ([["Price", money(pa.price)], ["Closing costs", pa.answers.sc ? moneyOrPctShown(pa.answers.sc) : ""],
     ["Commission", pa.commission ? commissionLine(pa.commission, pa.price) : ""]] as [string, string][]).filter(([, v]) => v);
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
-      {rows.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs muted">{k}</dt><dd className="text-lg font-extrabold">{v}</dd></div>)}
+      {rows.map(([k, v]) => <div key={k} className="min-w-0"><dt className="truncate text-xs muted" title={k === "Closing costs" ? "Seller paid closing costs" : k}>{k}</dt><dd className="text-lg font-extrabold">{v}</dd></div>)}
     </dl>
   );
 }
