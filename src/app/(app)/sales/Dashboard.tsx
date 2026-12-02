@@ -197,7 +197,6 @@ function CardBody({ card, ctx }: { card: DashCard; ctx: Ctx }) {
             <thead><tr className="text-left text-xs uppercase tracking-wide muted"><th className="px-3 py-1.5">Trend</th><th className="px-3 py-1.5 text-right">Sales</th><th className="px-3 py-1.5 text-right">Volume</th><th className="px-3 py-1.5 text-right">Income</th></tr></thead>
             <tbody>{rowsP.map((r) => <tr key={r.label} className="border-t border-misty"><td className="px-3 py-1.5 font-semibold">{r.label}</td><td className="px-3 py-1.5 text-right">{r.sales}</td><td className="px-3 py-1.5 text-right">{$(r.volume)}</td><td className="px-3 py-1.5 text-right">{$(r.income)}</td></tr>)}</tbody>
           </table>
-          <p className="px-3 py-1.5 text-xs muted">Current year: this year's sales × 365 ÷ (days so far + 30). 12 month: the last 12 months. 6 month: the last 6 months × 2. 3 month: the last 3 months × 4. Income is net.</p>
         </Panel>
       );
     }
