@@ -239,11 +239,11 @@ export const DASH_CARDS = {
   sourceChart: { label: "By lead source (chart)", about: "Bar chart of volume by lead source", size: "half" },
   byReferral: { label: "By referral (table)", about: "Closed sales by who referred them", size: "full" },
   pendingList: { label: "Pending deals (list)", about: "Every sale under contract, with close date and price", size: "half" },
-  projections: { label: "Future projections (table)", about: "A year at your pace, using your master file's formulas", size: "full" },
+  projections: { label: "Where the year is headed (table)", about: "A year at your pace, using your master file's formulas", size: "half" },
   owedList: { label: "Commission not paid (list)", about: "Pending sales and closed sales not marked paid", size: "half" },
 } as const;
 export type DashCardKind = keyof typeof DASH_CARDS;
-export const DASH_SIZES = { small: "Small", medium: "Medium", half: "Half width", full: "Full width" } as const;
+export const DASH_SIZES = { big: "Big", small: "Small", medium: "Medium", half: "Half width", full: "Full width" } as const;
 export type DashSize = keyof typeof DASH_SIZES;
 export type DashCard = { id: string; kind: DashCardKind; size: DashSize; sub?: TileSub };
 /** What a number tile shows under its number (owner request 2026-11-22: "change what's below these cards"). */
@@ -266,8 +266,18 @@ export const SUBS_FOR: Partial<Record<DashCardKind, TileSub[]>> = {
   sides: ["usual", "none"],
   saleToList: ["usual", "vsLast", "lastYear", "none"],
 };
-export const DEFAULT_DASHBOARD: DashCard[] = (["closed", "closedOnly", "pending", "volume", "gross", "net", "owed", "paid", "everyYear", "bySource", "byReferral", "projections"] as DashCardKind[])
-  .map((kind) => ({ id: kind, kind, size: DASH_CARDS[kind].size }));
+// Owner-approved layout (mockups/sales-dashboard.html, 2026-12-02): four big numbers, four small ones, then the
+// projections and lead sources side by side.
+export const DASH_LAYOUT: [DashCardKind, DashSize][] = [["closed", "big"], ["volume", "big"], ["gross", "big"], ["net", "big"],
+  ["paid", "small"], ["owed", "small"], ["closedOnly", "small"], ["pending", "small"], ["projections", "half"], ["bySource", "half"]];
+export const DEFAULT_DASHBOARD: DashCard[] = [...DASH_LAYOUT.map(([kind, size]) => ({ id: kind, kind, size })),
+  ...(["everyYear", "byReferral"] as DashCardKind[]).map((kind) => ({ id: kind, kind, size: DASH_CARDS[kind].size }))];
+/** A saved dashboard → the approved layout: those cards first in that order and size, the owner's others after. */
+export function relayoutDashboard(cards: DashCard[]): DashCard[] {
+  const out: DashCard[] = [];
+  for (const [kind, size] of DASH_LAYOUT) { const c = cards.find((x) => x.kind === kind); out.push(c ? { ...c, size } : { id: kind, kind, size }); }
+  return [...out, ...cards.filter((c) => !DASH_LAYOUT.some(([k]) => k === c.kind))];
+}
 /** A saved dashboard → known cards and sizes (max 40); nothing usable saved → the default layout. */
 export function cleanDashboard(v: unknown): DashCard[] {
   if (!Array.isArray(v)) return DEFAULT_DASHBOARD;

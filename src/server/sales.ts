@@ -7,7 +7,7 @@ import { UserError } from "@/server/safe";
 import { dateFromIso, formatPhone, isoFromDate, todayCentral } from "@/lib/normalize";
 import {
   clientNameOf, commissionPctOf, contactNameFor, importKeyOf, streetOf, lenderLabel, matchSale, moneyFor, readSalesCsv, sourceLabel,
-  cleanDashboard, cleanSaleColumns, type ImportRow, type MatchPerson, type StatSale,
+  cleanDashboard, relayoutDashboard, cleanSaleColumns, type ImportRow, type MatchPerson, type StatSale,
 } from "@/lib/sales";
 
 // Sales (owner request 2026-11-22; SPEC.md §7.6). OWNER ONLY: every function here that reads or writes a sale's money,
@@ -326,6 +326,13 @@ export async function loadDashboard(user: SalesUser) {
   if (row && !(await db.appSetting.findUnique({ where: { key: "sales.dashboard.projAdded" } }))) {
     await db.appSetting.create({ data: { key: "sales.dashboard.projAdded", value: true } }).catch(() => null);
     if (!cards.some((c) => c.kind === "projections")) { cards.push({ id: "projections", kind: "projections", size: "full" }); await db.appSetting.update({ where: { key: "sales.dashboard" }, data: { value: cards } }); }
+  }
+  // Once (owner-approved 2026-12-02): the new layout, keeping any extra cards after it.
+  if (row && !(await db.appSetting.findUnique({ where: { key: "sales.dashboard.layout2" } }))) {
+    await db.appSetting.create({ data: { key: "sales.dashboard.layout2", value: true } }).catch(() => null);
+    const next = relayoutDashboard(cards);
+    await db.appSetting.update({ where: { key: "sales.dashboard" }, data: { value: next } });
+    return next;
   }
   return cards;
 }

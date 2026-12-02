@@ -1618,3 +1618,8 @@ None right now. New ones get added here.
 - **Future projections** *(owner request 2026-12-02, from the master file)*: a Sales dashboard card (full width, added
   once at the bottom). Rows (the master file's formulas): Current year = this year's sales × 365 ÷ (days since Jan 1 + 30), 12 month (last 12 months), 6 month (last 6 × 2), 3 month (last 3 × 4);
   columns Sales, Volume, Income (net). Matches the master file's numbers on 2026-12-02.
+- **Sales dashboard layout** *(owner-approved `mockups/sales-dashboard.html`, 2026-12-02)*: four big numbers (Sales,
+  Volume, Gross commission, Net income), four small (Commission paid / not paid, Closed, Pending), then "Where the year
+  is headed" (Future projections) and By lead source (with bars) side by side. Cards keep their own height; big
+  amounts in tables read as $26.6M. Saved dashboards were moved to this layout once; extra cards stay after it. New
+  card size "Big".

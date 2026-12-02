@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, createContext, useContext } from "react";
 import type { SaleView } from "@/server/sales";
 import { breakdown, byMonth, compareYears, dashboard, DASH_CARDS, DASH_SIZES, DEFAULT_DASHBOARD, MONTHS, periodOf, saleYears, STATUS_LABEL, SUBS_FOR, TILE_SUBS, totals,
   type DashCard, type DashCardKind, type DashSize, type TileSub, type Period, type StatSale, type Totals, projections } from "@/lib/sales";
@@ -15,7 +15,8 @@ const pct = (n: number) => `${n.toFixed(2)}%`;
 const day = (iso: string | null) => { if (!iso) return "—"; const [y, m, d] = iso.split("-"); return `${Number(m)}/${Number(d)}/${y.slice(2)}`; };
 const stat = (rows: SaleView[]): StatSale[] => rows.map((r) => ({ status: r.status, side: r.side, closeDate: r.closeDate, source: r.source, referredFrom: r.referredFrom, price: r.price, listPrice: r.listPrice, gross: r.gross, net: r.net, commissionPaid: r.commissionPaid }));
 // Grid spans: 12 columns on wide screens, 2 small cards per row on a phone.
-const SPAN: Record<DashSize, string> = { small: "col-span-6 md:col-span-4 xl:col-span-2", medium: "col-span-12 md:col-span-6 xl:col-span-4", half: "col-span-12 lg:col-span-6", full: "col-span-12" };
+const BigTile = createContext(false);
+const SPAN: Record<DashSize, string> = { big: "col-span-6 xl:col-span-3", small: "col-span-6 xl:col-span-3", medium: "col-span-12 md:col-span-6 xl:col-span-4", half: "col-span-12 lg:col-span-6", full: "col-span-12" };
 
 type Ctx = {
   rows: SaleView[]; all: StatSale[]; year: number; kind: Period; label: string; today: string;
@@ -74,7 +75,7 @@ export function Dashboard({ rows, today, cards }: { rows: SaleView[]; today: str
       )}
 
       {!list.length && <p className="card p-5 text-sm muted">No cards. {editing ? "Add one above." : "Click Customize to add some."}</p>}
-      <div className="grid grid-cols-12 gap-3">
+      <div className="grid grid-cols-12 items-start gap-3">
         {list.map((c, i) => (
           <div key={c.id} className={`${SPAN[c.size]} flex flex-col`}>
             {editing && (
@@ -93,7 +94,7 @@ export function Dashboard({ rows, today, cards }: { rows: SaleView[]; today: str
                 <button type="button" className="btn px-1.5 py-0 text-xs text-bad" aria-label={`Remove ${DASH_CARDS[c.kind].label}`} onClick={() => remove(i)}>✕</button>
               </div>
             )}
-            <div className={`flex-1 ${editing ? "pointer-events-none opacity-90" : ""}`}><CardBody card={c} ctx={ctx} /></div>
+            <div className={`flex-1 ${editing ? "pointer-events-none opacity-90" : ""}`}><BigTile.Provider value={c.size === "big"}><CardBody card={c} ctx={ctx} /></BigTile.Provider></div>
           </div>
         ))}
       </div>
@@ -102,19 +103,20 @@ export function Dashboard({ rows, today, cards }: { rows: SaleView[]; today: str
 }
 
 function Tile({ label, value, sub, tone = "" }: { label: string; value: string; sub?: string; tone?: string }) {
+  const big = useContext(BigTile);
   return (
-    <div className="card h-full p-3">
-      <div className="text-[11px] font-semibold uppercase tracking-wide muted">{label}</div>
-      <div className={`text-xl font-extrabold ${tone}`}>{value}</div>
-      {sub && <div className="text-xs muted">{sub}</div>}
+    <div className={`card ${big ? "px-4 py-3.5" : "px-4 py-3"}`}>
+      <div className="text-[11px] font-semibold uppercase tracking-wider muted">{label}</div>
+      <div className={`${big ? "text-3xl" : "text-xl"} font-extrabold leading-tight ${tone}`}>{value}</div>
+      {sub && <div className="mt-0.5 text-sm muted">{sub}</div>}
     </div>
   );
 }
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="card h-full overflow-hidden">
-      <h2 className="border-b border-misty px-3 py-2 font-bold">{title}</h2>
+    <section className="card overflow-hidden">
+      <h2 className="px-4 pb-1 pt-3 font-bold">{title}</h2>
       <div className="overflow-x-auto">{children}</div>
     </section>
   );
@@ -144,7 +146,7 @@ function CardBody({ card, ctx }: { card: DashCard; ctx: Ctx }) {
       return <Tile label={`Closed sales · ${label}`} value={String(d.closedOnly.deals)} sub={pick({ usual: `${$(d.closedOnly.volume)} volume`, ...cmpLines(d.closedOnly.deals, prev?.deals, (n) => `${n} sales`), deals: `${$(d.closedOnly.volume)} volume` })} />;
     }
     case "closed": return <Tile label={`Sales · ${label}`} value={String(d.closed.deals)} sub={pick({ usual: [d.pendingInPeriod ? `${d.pendingInPeriod} still pending` : "", vsLine(d.closed.deals, prev?.deals, String)].filter(Boolean).join(" · "), ...cmpLines(d.closed.deals, prev?.deals, (n) => `${n} sales`) })} />;
-    case "volume": return <Tile label={`Volume · ${label}`} value={$(d.closed.volume)} sub={pick({ usual: vsLine(d.closed.volume, prev?.volume, $), ...cmpLines(d.closed.volume, prev?.volume, $), perSale: `${$(d.closed.avgPrice)} per sale`, deals: `${d.closed.deals} sales`, gci: `GCI ${$(d.closed.gross)}` })} />;
+    case "volume": return <Tile label={`Volume · ${label}`} value={short$(d.closed.volume)} sub={pick({ usual: vsLine(d.closed.volume, prev?.volume, $), ...cmpLines(d.closed.volume, prev?.volume, $), perSale: `${$(d.closed.avgPrice)} per sale`, deals: `${d.closed.deals} sales`, gci: `GCI ${$(d.closed.gross)}` })} />;
     case "gross": return <Tile label={`Gross commission · ${label}`} value={$(d.closed.gross)} sub={pick({ usual: `${pct(d.closed.grossPct)} of volume`, pctVolume: `${pct(d.closed.grossPct)} of volume`, ...cmpLines(d.closed.gross, prev?.gross, $), perSale: `${$(per(d.closed.gross))} per sale`, deals: `${d.closed.deals} sales` })} />;
     case "net": return <Tile label={`Net income · ${label}`} value={$(d.closed.net)} sub={pick({ usual: `${pct(d.closed.splitPct)} split${prev ? ` · ${vsLine(d.closed.net, prev.net, $)}` : ""}`, split: `${pct(d.closed.splitPct)} split`, pctVolume: `${pct(d.closed.volume ? (d.closed.net / d.closed.volume) * 100 : 0)} of volume`, ...cmpLines(d.closed.net, prev?.net, $), perSale: `${$(per(d.closed.net))} per sale`, deals: `${d.closed.deals} sales` })} tone="text-accent" />;
     case "owed": return <Tile label={`Commission not paid · ${label}`} value={$(d.notPaid.net)} sub={pick({ usual: `${d.notPaid.deals} sale${d.notPaid.deals === 1 ? "" : "s"}${d.notPaid.pending ? ` (${d.notPaid.pending} pending)` : ""}`, gci: `GCI ${$(d.notPaid.gross)}` })} tone={d.notPaid.deals ? "text-[#9a6400]" : ""} />;
@@ -190,12 +192,12 @@ function CardBody({ card, ctx }: { card: DashCard; ctx: Ctx }) {
       );
     }
     case "projections": {
-      const rowsP = projections(all, ctx.today);
+      const names: Record<string, string> = { "Current year": "Current year", "12 month": "Last 12 months", "6 month": "Last 6 months", "3 month": "Last 3 months" };
       return (
-        <Panel title="Future projections">
-          <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs uppercase tracking-wide muted"><th className="px-3 py-1.5">Trend</th><th className="px-3 py-1.5 text-right">Sales</th><th className="px-3 py-1.5 text-right">Volume</th><th className="px-3 py-1.5 text-right">Income</th></tr></thead>
-            <tbody>{rowsP.map((r) => <tr key={r.label} className="border-t border-misty"><td className="px-3 py-1.5 font-semibold">{r.label}</td><td className="px-3 py-1.5 text-right">{r.sales}</td><td className="px-3 py-1.5 text-right">{$(r.volume)}</td><td className="px-3 py-1.5 text-right">{$(r.income)}</td></tr>)}</tbody>
+        <Panel title="Where the year is headed">
+          <table className="mx-4 mb-3 w-[calc(100%-2rem)] text-sm">
+            <thead><tr className="text-xs uppercase tracking-wider muted"><th className="py-1.5 text-left font-semibold">Pace</th><th className="text-right font-semibold">Sales</th><th className="text-right font-semibold">Volume</th><th className="text-right font-semibold">Income</th></tr></thead>
+            <tbody>{projections(all, ctx.today).map((r) => <tr key={r.label} className="border-t border-misty"><td className="py-2 font-semibold">{names[r.label]}</td><td className="text-right tabular-nums">{r.sales}</td><td className="text-right tabular-nums">{short$(r.volume)}</td><td className="text-right tabular-nums">{$(r.income)}</td></tr>)}</tbody>
           </table>
         </Panel>
       );
@@ -239,12 +241,19 @@ function SaleRows({ rows, net }: { rows: SaleView[]; net?: boolean }) {
   );
 }
 
+const titleCase = (x: string) => (x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x);
 function Breakdown({ rows }: { rows: ({ key: string } & Totals)[] }) {
-  if (!rows.length) return <p className="px-3 py-2 text-sm muted">No closed sales in this period.</p>;
+  if (!rows.length) return <p className="px-4 pb-3 text-sm muted">No closed sales in this period.</p>;
+  const max = Math.max(1, ...rows.map((b) => b.volume));
   return (
-    <table className="w-full text-sm">
-      <thead><tr className="text-left text-xs muted"><th className="px-3 py-1"></th><th>Sales</th><th>Volume</th><th className="pr-3">Net income</th></tr></thead>
-      <tbody>{rows.map((b) => <tr key={b.key} className="border-t border-misty/60"><td className="px-3 py-1">{b.key}</td><td>{b.deals}</td><td>{$(b.volume)}</td><td className="pr-3">{$(b.net)}</td></tr>)}</tbody>
+    <table className="mx-4 mb-3 w-[calc(100%-2rem)] text-sm">
+      <thead><tr className="text-xs uppercase tracking-wider muted"><th className="py-1.5 text-left font-semibold"></th><th className="text-right font-semibold">Sales</th><th className="text-right font-semibold">Volume</th><th className="text-right font-semibold">Net</th></tr></thead>
+      <tbody>{rows.map((b) => (
+        <tr key={b.key} className="border-t border-misty">
+          <td className="py-1.5 pr-4"><span className="font-semibold">{titleCase(b.key)}</span><span className="mt-1 block h-1.5 rounded bg-accent/15"><span className="block h-1.5 rounded bg-accent" style={{ width: `${(b.volume / max) * 100}%` }} /></span></td>
+          <td className="text-right tabular-nums">{b.deals}</td><td className="text-right tabular-nums">{short$(b.volume)}</td><td className="text-right tabular-nums">{$(b.net)}</td>
+        </tr>
+      ))}</tbody>
     </table>
   );
 }
