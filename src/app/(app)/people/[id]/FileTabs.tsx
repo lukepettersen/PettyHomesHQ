@@ -11,8 +11,7 @@ import type { StatusRow } from "@/server/files";
 import { FileForm } from "../../pipeline/FileForm";
 import { deleteFile, setFileStatus } from "../../pipeline/actions";
 import { PaWizard } from "../../pipeline/PaWizard";
-import { DateStrip, FactGrid, nextKeyDate, paFacts, PaButtons, paPeople, PeopleList } from "./PaBox";
-import { useDropdown } from "@/components/useDropdown";
+import { DateStrip, FactGrid, GlanceMoney, PaButtons, paPeople, PeopleList } from "./PaBox";
 import { isPending, ucColumn, type DateKey, type PaSection, type PaView, type Side } from "@/lib/pa";
 import { dealEmails } from "@/lib/partners";
 import type { TaskRow, TeamMember } from "@/server/tasks";
@@ -100,7 +99,6 @@ function FilePane({ postTemplates = [], offers, email, text, fileForms, file, pe
   const [editing, setEditing] = useState(false);
   const [addingPa, setAddingPa] = useState(false);
   const [editingPa, setEditingPa] = useState(false);
-  const { open: moreOpen, setOpen: setMoreOpen, ref: moreRef } = useDropdown<HTMLSpanElement>();
   const [offering, setOffering] = useState(false);
   const [papering, setPapering] = useState(false);
   const [posting, setPosting] = useState(false); // Make post (owner request 2026-11-26)
@@ -127,14 +125,13 @@ function FilePane({ postTemplates = [], offers, email, text, fileForms, file, pe
   const answers = { ...file.info, address: file.address ?? "", price: file.price ? String(file.price) : "", ...(file.commission !== null ? { commission: file.commission } : {}), ...(file.bac !== null ? { bac: file.bac } : {}) };
 
   const pend = activePa ? isPending(activePa, pendingAt, today) : false;
-  const next = activePa ? nextKeyDate(activePa, today) : null;
   // One header for the deal (owner-approved layout 2026-10-28): the address, price and status show once.
   const fullAddress = activePa ? activePa.address : file.kind === "listing" ? file.address ?? "" : "";
   const [street, ...rest] = fullAddress.split(",");
   const title = street?.trim() || fileLine(file);
   const price = activePa ? activePa.price : file.price;
   // The price is in the header, so Notes leaves it out.
-  const notesFacts = (activePa ? paFacts(activePa, forms) : facts).filter(([k]) => !/^(list )?price$/i.test(k));
+  const notesFacts = facts.filter(([k]) => !/^(list )?price$/i.test(k));
   const people = activePa ? paPeople(activePa, forms) : [];
 
   return (
@@ -144,7 +141,8 @@ function FilePane({ postTemplates = [], offers, email, text, fileForms, file, pe
         <div className="min-w-0 md:flex-1">
           <SideChip kind={file.kind} />
           <h2 className="mt-1 text-xl font-extrabold leading-tight">{title}</h2>
-          {(rest.length > 0 || price) && <p className="text-sm muted">{rest.join(",").trim()}{rest.length > 0 && price ? " · " : ""}{price ? <b className="text-charcoal">{money(price)}</b> : null}</p>}
+          {/* The price shows in Deal at a glance once there's a contract (owner 2026-12-02). */}
+          {(rest.length > 0 || (price && !activePa)) && <p className="text-sm muted">{rest.join(",").trim()}{rest.length > 0 && price && !activePa ? " · " : ""}{price && !activePa ? <b className="text-charcoal">{money(price)}</b> : null}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             {activePa
               ? <span className={`rounded-full px-3 py-0.5 font-semibold ${pend ? "bg-accent-soft text-accent" : "bg-[#f6e3d9] text-[#9a4f2e]"}`}>{pend ? "Pending" : "Under contract"}</span>
@@ -153,9 +151,8 @@ function FilePane({ postTemplates = [], offers, email, text, fileForms, file, pe
                   {!file.statusId && <option value="">No status</option>}
                   {list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>}
-            <span className="muted">{activePa
-              ? next ? <>Next: <b className="text-charcoal">{next.label} {shortDay(next.date)}</b> ({next.when})</> : activePa.dates.closing ? <>Closing <b className="text-charcoal">{shortDay(activePa.dates.closing)}</b></> : null
-              : `Since ${shortDay(file.statusSince.slice(0, 10))}`}</span>
+            {/* The timeline shows what's next, so no "Next:" words here (owner 2026-12-02). */}
+            {!activePa && <span className="muted">Since {shortDay(file.statusSince.slice(0, 10))}</span>}
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-1.5 md:max-w-[62%] [&_.btn]:px-3 [&_.btn]:py-1 [&_.btn]:text-sm">
@@ -165,23 +162,19 @@ function FilePane({ postTemplates = [], offers, email, text, fileForms, file, pe
           {/* Edit contract shows on its own (owner request 2026-11-26), not under More. */}
           {activePa && <button type="button" className="btn" onClick={() => setEditingPa(true)}>Edit contract</button>}
           <button type="button" className="btn" onClick={() => setPosting(true)}>Make post</button>
-          <span ref={moreRef} className="relative">
-            <button type="button" className="btn border-transparent muted" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>More ▾</button>
-            {moreOpen && (
-              <span role="menu" className="absolute right-0 top-full z-20 mt-1 flex w-48 flex-col rounded-lg border border-misty bg-white p-1 shadow-xl">
-                <button type="button" role="menuitem" className="rounded px-2.5 py-1.5 text-left text-sm hover:bg-sunken" onClick={() => { setMoreOpen(false); setEditing(true); }}>Edit {file.kind === "buyer" ? "buyer" : "seller"} file</button>
-                {canDelete && <button type="button" role="menuitem" className="rounded px-2.5 py-1.5 text-left text-sm text-bad hover:bg-sunken" disabled={pending} onBlur={() => setConfirm(false)}
-                  onClick={() => confirm ? run(() => deleteFile(file.id), onDeleted) : setConfirm(true)}>{confirm ? "Click again to delete" : "Delete"}</button>}
-              </span>
-            )}
-          </span>
+          {/* Every button shows; no More menu (owner 2026-12-02). */}
+          <button type="button" className="btn" onClick={() => setEditing(true)}>Edit {file.kind === "buyer" ? "buyer" : "seller"} file</button>
+          {canDelete && <button type="button" className="btn text-bad" disabled={pending} onBlur={() => setConfirm(false)}
+            onClick={() => confirm ? run(() => deleteFile(file.id), onDeleted) : setConfirm(true)}>{confirm ? "Click again to delete" : "Delete"}</button>}
         </div>
       </div>
       {activePa && <DateStrip pa={activePa} today={today} />}
-      <div className={`mt-4 grid gap-3 ${people.length ? "lg:grid-cols-[1.4fr_1fr]" : ""}`}>
-        <section aria-label="Notes" className="rounded-xl border border-misty bg-paper px-3.5 py-2.5">
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider muted">Notes</h3>
-          {notesFacts.length > 0 && <FactGrid facts={notesFacts} />}
+      <div className={`mt-4 grid gap-3 ${people.length ? "lg:grid-cols-2" : ""}`}>
+        <section aria-label="Deal at a glance" className="rounded-xl border border-misty bg-paper px-3.5 py-2.5">
+          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider muted">Deal at a glance</h3>
+          {/* Under contract: just price, seller paid closing costs and commission (owner 2026-12-02; commission is
+              already stripped on the server for anyone but the owner). Before a contract: the file's answers. */}
+          {activePa ? <GlanceMoney pa={activePa} /> : notesFacts.length > 0 && <FactGrid facts={notesFacts} />}
           <DealNotes key={file.id + file.notes} fileId={file.id} notes={file.notes} notesAt={file.notesAt} notesBy={file.notesBy} />
           <SocialPosts fileId={file.id} kind={file.kind} posts={file.social} address={file.address} price={file.price} underContract={!!activePa} comingSoon={comingSoonYet} />
         </section>

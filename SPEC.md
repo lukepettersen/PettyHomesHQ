@@ -1607,3 +1607,9 @@ None right now. New ones get added here.
 - **Sales follow contract edits** *(owner 2026-12-02)*: every save of a contract copies its price, commission %, list
   price and seller contributions onto its sale (gross/net re-figured at the sale's split); before, contributions only
   moved when the price or commission changed. A one-time pass caught up existing sales.
+- **Deal box layout** *(owner-approved mockup `mockups/deal-at-a-glance.html`, 2026-12-02)*: every button shows in the
+  top right (Edit buyer/seller file and Delete no longer under More); no price beside the address and no "Next:" words
+  once there's a contract (the timeline shows it); done dates show just the ✓ (no "Met"). "Notes" is now **Deal at a
+  glance**: under contract it shows only price, seller paid closing costs and commission (owner only), then your notes
+  and the post wording; before a contract it shows the file's answers. People: the role on top, the name under it, then
+  email/phone, with Email / Call / Text buttons. The two cards are equal width.

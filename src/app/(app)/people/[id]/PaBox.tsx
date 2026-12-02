@@ -62,7 +62,7 @@ export function DateStrip({ pa, today }: { pa: PaView; today: string }) {
             <span className="mt-1.5 block text-[11px] font-bold uppercase tracking-wide muted">{keyLabel(k)}</span>
             <b className="block">{d ? shortDay(d) : "Not set"}</b>
             <span className={`block text-xs ${done ? "font-semibold text-accent" : isNext ? "font-semibold text-[#9a4f2e]" : "muted"}`}>
-              {st === "waived" ? "Waived" : done ? "Met" : d ? `${st === "extended" ? "Extended · " : ""}${inDays(d, today)}` : ""}
+              {st === "waived" ? "Waived" : done ? "" : d ? `${st === "extended" ? "Extended · " : ""}${inDays(d, today)}` : ""}
             </span>
             {pa.originalDates[k] && <span className="block text-[11px] muted">was {shortDay(pa.originalDates[k]!)}</span>}
           </li>
@@ -108,22 +108,40 @@ export function paPeople(pa: PaView, forms: Record<Side, PaSection[]>): DealPers
   });
 }
 
+/** Role on top, then the name, then their email/phone; Email, Call and Text buttons on the right (owner layout 2026-12-02). */
 export function PeopleList({ people }: { people: DealPerson[] }) {
   return (
     <ul className="flex flex-col">
-      {people.map((p) => (
-        <li key={p.role} className="border-t border-misty py-1.5 text-sm first:border-0 first:pt-0">
-          <b>{p.name}</b> <span className="text-xs muted">{[p.role, p.company, p.other].filter(Boolean).join(" · ")}</span>
-          {(p.email || p.phone) && (
-            <span className="block break-words text-[13px]">
-              {p.email && <a className="link" href={`mailto:${p.email}`}>{p.email}</a>}
-              {p.email && p.phone && <span className="muted"> · </span>}
-              {p.phone && <CallLink className="link" number={p.phone} name={p.name}>{p.phone}</CallLink>}
-            </span>
-          )}
-        </li>
-      ))}
+      {people.map((p) => {
+        const who = [isEmail(p.name) ? "" : p.name, p.company, p.other].filter(Boolean).join(" · ");
+        const digits = p.phone.replace(/\D/g, "");
+        return (
+          <li key={p.role} className="flex items-center gap-2 border-t border-misty py-1.5 text-sm leading-snug first:border-0 first:pt-0">
+            <div className="min-w-0 flex-1">
+              <b className="block">{p.role}</b>
+              {who && <span className="block">{who}</span>}
+              {(p.email || p.phone) && <span className="block break-words text-[13px] muted">{[p.email, p.phone].filter(Boolean).join(" · ")}</span>}
+            </div>
+            <div className="flex shrink-0 gap-1">
+              {p.email && <a className="btn px-2.5 py-0.5 text-xs" href={`mailto:${p.email}`}>Email</a>}
+              {p.phone && <CallLink className="btn px-2.5 py-0.5 text-xs" number={p.phone} name={p.name}>Call</CallLink>}
+              {digits.length >= 10 && <a className="btn px-2.5 py-0.5 text-xs" href={`/messages?n=${encodeURIComponent(p.phone)}`}>Text</a>}
+            </div>
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** Deal at a glance under contract: price, seller paid closing costs, commission (owner-only, stripped on the server). */
+export function GlanceMoney({ pa }: { pa: PaView }) {
+  const rows = ([["Price", money(pa.price)], ["Seller paid closing costs", pa.answers.sc ? moneyOrPctShown(pa.answers.sc) : ""],
+    ["Commission", pa.commission ? commissionLine(pa.commission, pa.price) : ""]] as [string, string][]).filter(([, v]) => v);
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
+      {rows.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-xs muted">{k}</dt><dd className="text-lg font-extrabold">{v}</dd></div>)}
+    </dl>
   );
 }
 

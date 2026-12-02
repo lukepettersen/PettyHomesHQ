@@ -36,7 +36,7 @@ export function DealNotes({ fileId, notes, notesAt, notesBy }: { fileId: string;
   return notes ? (
     <button type="button" onClick={() => setEditing(true)} title="Edit deal notes"
       className="mt-3 block w-full rounded-lg border border-[#ecdcae] bg-[#fdf8e8] px-3 py-2 text-left hover:border-accent">
-      <span className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-[#8a6d1d]">Deal notes<span className="font-normal normal-case tracking-normal muted">{when} · Edit</span></span>
+      <span className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-[#8a6d1d]">Your notes<span className="font-normal normal-case tracking-normal muted">{when} · Edit</span></span>
       <span className="mt-1 block whitespace-pre-wrap text-sm">{notes}</span>
     </button>
   ) : (
