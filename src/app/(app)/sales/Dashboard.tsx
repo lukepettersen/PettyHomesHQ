@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import type { SaleView } from "@/server/sales";
 import { breakdown, byMonth, compareYears, dashboard, DASH_CARDS, DASH_SIZES, DEFAULT_DASHBOARD, MONTHS, periodOf, saleYears, STATUS_LABEL, SUBS_FOR, TILE_SUBS, totals,
-  type DashCard, type DashCardKind, type DashSize, type TileSub, type Period, type StatSale, type Totals } from "@/lib/sales";
+  type DashCard, type DashCardKind, type DashSize, type TileSub, type Period, type StatSale, type Totals, projections } from "@/lib/sales";
 import { saveDashboardAction } from "./actions";
 
 // The owner's Sales dashboard (SPEC.md §7.6): cards the owner picks, orders and sizes with Customize (owner request 2026-11-22).
@@ -18,7 +18,7 @@ const stat = (rows: SaleView[]): StatSale[] => rows.map((r) => ({ status: r.stat
 const SPAN: Record<DashSize, string> = { small: "col-span-6 md:col-span-4 xl:col-span-2", medium: "col-span-12 md:col-span-6 xl:col-span-4", half: "col-span-12 lg:col-span-6", full: "col-span-12" };
 
 type Ctx = {
-  rows: SaleView[]; all: StatSale[]; year: number; kind: Period; label: string;
+  rows: SaleView[]; all: StatSale[]; year: number; kind: Period; label: string; today: string;
   p: ReturnType<typeof periodOf> & { year: number }; d: ReturnType<typeof dashboard>; cmp: ReturnType<typeof compareYears>; prev?: Totals & { year: number };
 };
 
@@ -34,7 +34,7 @@ export function Dashboard({ rows, today, cards }: { rows: SaleView[]; today: str
   const [pending, start] = useTransition();
   const p = { ...periodOf(kind, today), year };
   const cmp = compareYears(all, p);
-  const ctx: Ctx = { rows, all, year, kind, p, d: dashboard(all, p), cmp, prev: cmp.find((c) => c.year === year - 1), label: kind === "year" ? `${year}` : `${p.label} ${year}` };
+  const ctx: Ctx = { rows, all, year, kind, today, p, d: dashboard(all, p), cmp, prev: cmp.find((c) => c.year === year - 1), label: kind === "year" ? `${year}` : `${p.label} ${year}` };
   const list = editing ?? cards;
 
   const move = (i: number, by: number) => { if (!editing) return; const n = [...editing]; const j = i + by; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setEditing(n); };
@@ -186,6 +186,18 @@ function CardBody({ card, ctx }: { card: DashCard; ctx: Ctx }) {
               </li>
             ))}</ul>
           )}
+        </Panel>
+      );
+    }
+    case "projections": {
+      const rowsP = projections(all, ctx.today);
+      return (
+        <Panel title="Future projections">
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-xs uppercase tracking-wide muted"><th className="px-3 py-1.5">Trend</th><th className="px-3 py-1.5 text-right">Sales</th><th className="px-3 py-1.5 text-right">Volume</th><th className="px-3 py-1.5 text-right">Income</th></tr></thead>
+            <tbody>{rowsP.map((r) => <tr key={r.label} className="border-t border-misty"><td className="px-3 py-1.5 font-semibold">{r.label}</td><td className="px-3 py-1.5 text-right">{r.sales}</td><td className="px-3 py-1.5 text-right">{$(r.volume)}</td><td className="px-3 py-1.5 text-right">{$(r.income)}</td></tr>)}</tbody>
+          </table>
+          <p className="px-3 py-1.5 text-xs muted">Current year: this year's sales × 365 ÷ (days so far + 30). 12 month: the last 12 months. 6 month: the last 6 months × 2. 3 month: the last 3 months × 4. Income is net.</p>
         </Panel>
       );
     }

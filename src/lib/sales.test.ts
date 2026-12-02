@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakdown, clientNameOf, commissionPctOf, compareYears, contactNameFor, dashboard, familyOf, importKeyOf, lenderLabel, matchSale, moneyFor, periodOf,
+import { projections, breakdown, clientNameOf, commissionPctOf, compareYears, contactNameFor, dashboard, familyOf, importKeyOf, lenderLabel, matchSale, moneyFor, periodOf,
   readSaleDate, readSalesCsv, sourceLabel, totals, yearSummary, cleanSaleColumns, DEFAULT_SALE_COLUMNS, type StatSale } from "./sales";
 
 const s = (closeDate: string | null, o: Partial<StatSale> = {}): StatSale => ({ status: "closed", side: "buyer", closeDate, source: "SPHERE", referredFrom: "", price: 400000, listPrice: 400000, gross: 10800, net: 10152, commissionPaid: true, ...o });
@@ -160,5 +160,15 @@ describe("sales, closed and pending tiles (owner request 2026-11-25)", () => {
     const d = dashboard(rows, periodOf("year", "2027-06-01"));
     expect([d.closed.deals, d.closedOnly.deals, d.pendingNow.deals, d.pending.deals]).toEqual([2, 1, 1, 2]);
     expect(d.closedOnly.volume).toBe(300000);
+  });
+});
+
+describe("Future projections (owner's master file, 2026-12-02)", () => {
+  it("year so far, last 12 months, last 6 × 2, last 3 × 4; future and fell-through sales don't count", () => {
+    const sale = (closeDate: string, status = "closed") => ({ status, side: "buyer", closeDate, source: "", referredFrom: "", price: 100000, listPrice: 0, gross: 3000, net: 2000, commissionPaid: false });
+    const r = projections([sale("2025-12-20"), sale("2026-03-01"), sale("2026-07-01"), sale("2026-10-15"), sale("2026-11-01", "fell_through"), sale("2026-12-20", "pending")], "2026-12-02");
+    // This year: 2026-03-01, 07-01, 10-15 and the pending 12-20 = 4 × 365 ÷ (335 + 30) = 4.
+    expect(r.map((x) => x.sales)).toEqual([4, 4, 4, 4]);
+    expect(r[2]).toMatchObject({ label: "6 month", volume: 400000, income: 8000 });
   });
 });

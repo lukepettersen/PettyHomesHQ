@@ -1615,3 +1615,6 @@ None right now. New ones get added here.
   email/phone, with Email / Call / Text buttons. The two cards are equal width.
   People → Email opens HQ's email box (on the contact page, logged on this client's timeline) addressed to just that
   person; the client can be ticked back on.
+- **Future projections** *(owner request 2026-12-02, from the master file)*: a Sales dashboard card (full width, added
+  once at the bottom). Rows (the master file's formulas): Current year = this year's sales × 365 ÷ (days since Jan 1 + 30), 12 month (last 12 months), 6 month (last 6 × 2), 3 month (last 3 × 4);
+  columns Sales, Volume, Income (net). Matches the master file's numbers on 2026-12-02.

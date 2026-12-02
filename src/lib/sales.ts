@@ -239,6 +239,7 @@ export const DASH_CARDS = {
   sourceChart: { label: "By lead source (chart)", about: "Bar chart of volume by lead source", size: "half" },
   byReferral: { label: "By referral (table)", about: "Closed sales by who referred them", size: "full" },
   pendingList: { label: "Pending deals (list)", about: "Every sale under contract, with close date and price", size: "half" },
+  projections: { label: "Future projections (table)", about: "A year at your pace, using your master file's formulas", size: "full" },
   owedList: { label: "Commission not paid (list)", about: "Pending sales and closed sales not marked paid", size: "half" },
 } as const;
 export type DashCardKind = keyof typeof DASH_CARDS;
@@ -265,7 +266,7 @@ export const SUBS_FOR: Partial<Record<DashCardKind, TileSub[]>> = {
   sides: ["usual", "none"],
   saleToList: ["usual", "vsLast", "lastYear", "none"],
 };
-export const DEFAULT_DASHBOARD: DashCard[] = (["closed", "closedOnly", "pending", "volume", "gross", "net", "owed", "paid", "everyYear", "bySource", "byReferral"] as DashCardKind[])
+export const DEFAULT_DASHBOARD: DashCard[] = (["closed", "closedOnly", "pending", "volume", "gross", "net", "owed", "paid", "everyYear", "bySource", "byReferral", "projections"] as DashCardKind[])
   .map((kind) => ({ id: kind, kind, size: DASH_CARDS[kind].size }));
 /** A saved dashboard → known cards and sizes (max 40); nothing usable saved → the default layout. */
 export function cleanDashboard(v: unknown): DashCard[] {
@@ -304,4 +305,26 @@ export function summaryBy(rows: StatSale[], by: SummaryBy, side?: "buyer" | "sel
   const keys = [...new Set([...list, ...pend].map((r) => keyOf(r.closeDate!)))].sort();
   const pendingIn = (k: string) => { const pe = pend.filter((r) => keyOf(r.closeDate!) === k); return { pending: pe.length, pendingVolume: sum(pe.map((r) => r.price)) }; };
   return { rows: keys.map((k) => ({ key: k, label: labelOf(k), ...totals(list.filter((r) => keyOf(r.closeDate!) === k)), ...pendingIn(k) })), total: { ...totals(list), pending: pend.length, pendingVolume: sum(pend.map((r) => r.price)) } };
+}
+
+/**
+ * Future projections, the owner's master-file formulas (EXECUTIVE DASHBOARD, 2026-12-02):
+ * - Current year: this year's sales (any close date this year, pending ones too) × 365 ÷ (days since Jan 1 + 30).
+ * - 12 month: sales closed in the last 12 months. 6 month: the last 6 months × 2. 3 month: the last 3 months × 4.
+ * Fell-through sales never count. Volume is sale price; income is net.
+ */
+export function projections(rows: StatSale[], today: string) {
+  const list = counted(rows);
+  const y = yearOf(today);
+  const elapsed = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${y}-01-01T00:00:00Z`)) / 86400000;
+  const monthsBack = (n: number) => { const d = new Date(`${today}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); };
+  const total = (label: string, xs: StatSale[], factor: number) =>
+    ({ label, sales: Math.round(xs.length * factor), volume: Math.round(sum(xs.map((r) => r.price)) * factor), income: Math.round(sum(xs.map((r) => r.net)) * factor) });
+  const last = (n: number) => list.filter((r) => r.closeDate! > monthsBack(n) && r.closeDate! <= today);
+  return [
+    total("Current year", list.filter((r) => yearOf(r.closeDate) === y), 365 / (elapsed + 30)),
+    total("12 month", last(12), 1),
+    total("6 month", last(6), 2),
+    total("3 month", last(3), 4),
+  ];
 }

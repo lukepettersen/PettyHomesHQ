@@ -322,6 +322,11 @@ export async function loadDashboard(user: SalesUser) {
       await db.appSetting.update({ where: { key: "sales.dashboard" }, data: { value: cards } });
     }
   }
+  // Once (owner request 2026-12-02): Future projections from the master file, at the bottom.
+  if (row && !(await db.appSetting.findUnique({ where: { key: "sales.dashboard.projAdded" } }))) {
+    await db.appSetting.create({ data: { key: "sales.dashboard.projAdded", value: true } }).catch(() => null);
+    if (!cards.some((c) => c.kind === "projections")) { cards.push({ id: "projections", kind: "projections", size: "full" }); await db.appSetting.update({ where: { key: "sales.dashboard" }, data: { value: cards } }); }
+  }
   return cards;
 }
 export async function saveDashboard(user: SalesUser, cards: unknown) {
