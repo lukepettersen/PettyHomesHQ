@@ -1601,3 +1601,6 @@ None right now. New ones get added here.
 - **Files with Request paperwork** *(owner request 2026-12-01)*: the pop-up has 📎 Attach file (saved to the contact's
   Files card) and 📁 From their files (up to 10); the task's notes and the timeline note list them by name, so whoever
   writes it up opens them from the Files card.
+- **Deal buttons in the top right** *(owner request 2026-12-02)*: Mark pending / Mark closed, Fell through, Request
+  paperwork, Edit contract, Make post and More sit beside the address in the deal box's top right (smaller), wrapping
+  there; on a phone they go below the address.

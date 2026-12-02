@@ -139,8 +139,9 @@ function FilePane({ postTemplates = [], offers, email, text, fileForms, file, pe
 
   return (
     <div className="card mt-3 p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+      {/* The deal's buttons sit in the top right, beside the address (owner request 2026-12-02); on a phone they wrap below. */}
+      <div className="flex flex-wrap items-start justify-between gap-3 md:flex-nowrap">
+        <div className="min-w-0 md:flex-1">
           <SideChip kind={file.kind} />
           <h2 className="mt-1 text-xl font-extrabold leading-tight">{title}</h2>
           {(rest.length > 0 || price) && <p className="text-sm muted">{rest.join(",").trim()}{rest.length > 0 && price ? " · " : ""}{price ? <b className="text-charcoal">{money(price)}</b> : null}</p>}
@@ -157,7 +158,7 @@ function FilePane({ postTemplates = [], offers, email, text, fileForms, file, pe
               : `Since ${shortDay(file.statusSince.slice(0, 10))}`}</span>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 md:max-w-[62%] [&_.btn]:px-3 [&_.btn]:py-1 [&_.btn]:text-sm">
           {activePa && <PaButtons pa={activePa} personName={personName} pendingAt={pendingAt} today={today} onMsg={setMsg} onError={setError} />}
           {file.kind === "buyer" && !activePa && <button type="button" className="btn btn-primary" onClick={() => setOffering(true)}>Submit offer</button>}
           <button type="button" className="btn" onClick={() => setPapering(true)}>Request paperwork</button>
