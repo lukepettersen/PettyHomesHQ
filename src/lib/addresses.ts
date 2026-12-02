@@ -36,3 +36,16 @@ export function splitAddress(raw: string | null | undefined): { street: string; 
   if (parts.length < 3) return empty;
   return { street: parts.slice(0, -2).join(", "), city: parts[parts.length - 2], state: state.toUpperCase(), zip };
 }
+
+/**
+ * A buyer closed (owner request 2026-12-02): the home they bought becomes their Home and mailing address. Their other
+ * addresses stay; an old "Home" becomes "Previous home". Already on file → just made the mailing one.
+ */
+export function movedInto(rows: AddressRow[], bought: string): AddressRow[] {
+  const key = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const value = bought.trim();
+  if (!value) return rows;
+  const had = rows.find((r) => key(r.value) === key(value));
+  if (had) return rows.map((r) => ({ ...r, mailing: r === had }));
+  return [{ label: "Home", value, mailing: true }, ...rows.map((r) => ({ ...r, mailing: false, label: /^home$/i.test(r.label.trim()) ? "Previous home" : r.label }))];
+}

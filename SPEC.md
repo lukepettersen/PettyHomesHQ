@@ -1625,3 +1625,6 @@ None right now. New ones get added here.
   card size "Big".
 - **Cards only on labels** *(owner 2026-12-02)*: on Important dates, only card tasks show the mailing name/address
   and go on Labels; text, email and call reminders (by type, or a title starting "Text…", "Email…", "Call…") don't.
+- **Buyer's new address on close** *(owner request 2026-12-02)*: Mark closed on a buyer deal makes the home they bought
+  their Home + mailing address (contact page, labels, merge fields); an old "Home" becomes "Previous home"; other
+  addresses stay; if it's already on file it just becomes the mailing one.

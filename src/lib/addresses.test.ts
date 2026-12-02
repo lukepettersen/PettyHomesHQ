@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAddresses, splitAddress } from "./addresses";
+import { cleanAddresses, movedInto, splitAddress } from "./addresses";
 
 describe("contact addresses (owner request 2026-10-27)", () => {
   it("uses the only address as the mailing address without marking it", () => {
@@ -27,5 +27,18 @@ describe("splitAddress (direct mail, owner request 2026-11-02)", () => {
     expect(splitAddress("10 Elm St Edina")).toEqual({ street: "10 Elm St Edina", city: "", state: "", zip: "" });
     expect(splitAddress("Lake cabin, up north")).toEqual({ street: "Lake cabin, up north", city: "", state: "", zip: "" });
     expect(splitAddress(null)).toEqual({ street: "", city: "", state: "", zip: "" });
+  });
+});
+
+describe("buyer closed: the home they bought becomes their address (owner 2026-12-02)", () => {
+  it("adds it as Home + mailing; an old Home becomes Previous home", () => {
+    expect(movedInto([{ label: "Home", value: "1 Old St", mailing: true }, { label: "Cabin", value: "2 Lake Rd", mailing: false }], "5013 William Ave, Edina, MN 55436")).toEqual([
+      { label: "Home", value: "5013 William Ave, Edina, MN 55436", mailing: true },
+      { label: "Previous home", value: "1 Old St", mailing: false },
+      { label: "Cabin", value: "2 Lake Rd", mailing: false },
+    ]);
+  });
+  it("already on file: just makes it the mailing one", () => {
+    expect(movedInto([{ label: "Home", value: "1 Old St", mailing: true }, { label: "", value: "5013 William Ave, Edina, MN 55436", mailing: false }], "5013 William Ave,  Edina MN 55436").map((r) => r.mailing)).toEqual([false, true]);
   });
 });
