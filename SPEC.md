@@ -1629,3 +1629,12 @@ None right now. New ones get added here.
   their Home + mailing address (contact page, labels, merge fields); an old "Home" becomes "Previous home"; other
   addresses stay; if it's already on file it just becomes the mailing one.
 - **Summary newest first** *(owner 2026-12-02)*: the Summary tables list the newest year (or quarter/month) at the top.
+- **Faster People lists** *(owner 2026-12-02)*: the People page keeps its contact rows in memory for up to a minute,
+  cleared by any saved change, so switching smart lists doesn't rebuild 8,000+ contacts each click. Smart list rows
+  are dragged by their ⠿ grip only, so a click that moves slightly still opens the list.
+- **Closed sales keep their money** *(owner 2026-12-02)*: contract edits change a sale's price/commission/contributions
+  only while it's pending; once closed, the Sales tab numbers are the owner's. A contract with no commission never
+  zeroes the sale's. (Fixes the Rotman sale the catch-up zeroed; put back once from the master file.)
+- **Referral fee %** *(owner request 2026-12-02)*: each sale has a Referral fee % (Edit sale, and a column under
+  Columns). Net = gross × (1 − referral %) × split %; it's figured when price, commission, referral or split change
+  and can still be typed over.

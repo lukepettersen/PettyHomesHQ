@@ -1,4 +1,5 @@
 import "server-only";
+import { peopleVersion } from "@/server/peopleCache";
 import { db } from "@/server/db";
 import { daysUntil, matchesAll, parseFilters, isDueForTouch, type Filter, type PersonFacts } from "@/lib/filters";
 import { isoFromDate, todayCentral } from "@/lib/normalize";
@@ -171,8 +172,22 @@ export type PeopleQuery = { list?: string; f?: string; q?: string; sort?: string
 function parseJson(s?: string): unknown { if (!s) return undefined; try { return JSON.parse(s); } catch { return undefined; } }
 
 /** Everyone a People view shows (list, filters, search, sort): shared by the People page and the contact page's Prev / Next. */
+type Cache = { key: string; at: number; rows: Promise<PersonRow[]> };
+const store = globalThis as unknown as { __hqPeopleRows?: Cache | null };
+/** loadPeopleRows, kept for up to a minute and cleared by any saved change (see peopleCache.ts). */
+export function cachedPeopleRows(): Promise<PersonRow[]> {
+  const key = `${peopleVersion()}|${isoFromDate(todayCentral())}`;
+  const hit = store.__hqPeopleRows;
+  if (hit && hit.key === key && Date.now() - hit.at < 60_000) return hit.rows;
+  const rows = loadPeopleRows();
+  const mine = { key, at: Date.now(), rows };
+  store.__hqPeopleRows = mine;
+  rows.catch(() => { if (store.__hqPeopleRows === mine) store.__hqPeopleRows = null; });
+  return rows;
+}
+
 export async function queryPeople(qp: PeopleQuery) {
-  const [rows, collections] = await Promise.all([loadPeopleRows(), loadCollections()]);
+  const [rows, collections] = await Promise.all([cachedPeopleRows(), loadCollections()]);
   const lists = collections.flatMap((c) => c.lists.map((l) => ({ ...l, collection: c.name })));
   const current = lists.find((l) => l.id === qp.list);
   const urlFilters = parseJson(qp.f);

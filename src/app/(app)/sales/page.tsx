@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/auth";
-import { backfillSales, copyReferralsOnce, resyncSalesOnce, loadDashboard, loadSaleColumns, loadSales, todayIso } from "@/server/sales";
+import { backfillSales, copyReferralsOnce, resyncSalesOnce, repairRotmanOnce, loadDashboard, loadSaleColumns, loadSales, todayIso } from "@/server/sales";
 import { SalesApp } from "./SalesApp";
 
 export const dynamic = "force-dynamic";
@@ -12,5 +12,6 @@ export default async function Page() {
   await backfillSales(user);
   await copyReferralsOnce(user);
   await resyncSalesOnce(user);
+  await repairRotmanOnce(user);
   return <SalesApp rows={await loadSales(user)} today={todayIso()} columns={await loadSaleColumns(user)} cards={await loadDashboard(user)} />;
 }

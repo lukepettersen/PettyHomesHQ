@@ -69,13 +69,19 @@ export function Sidebar({ collections, currentId, total }: { collections: C[]; c
       moveCol(did, beforeCol);
     }
   }
-  const dnd = (key: string, draggable = true) => ({
-    draggable: draggable && canDrag, onDragStart: (e: React.DragEvent) => { setDrag(key); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", key); },
+  // Rows are only drop targets; dragging starts from the ⠿ grip (owner 2026-12-02: a whole draggable row turned
+  // slightly-moving clicks into drags, so clicking a list did nothing).
+  const dnd = (key: string, _draggable = true) => ({
     onDragOver: (e: React.DragEvent) => { if (drag && drag !== key) { e.preventDefault(); setOver(key); } },
     onDragLeave: () => setOver((o) => (o === key ? null : o)),
     onDrop: (e: React.DragEvent) => { e.preventDefault(); onDrop(key); setDrag(null); setOver(null); },
-    onDragEnd: () => { setDrag(null); setOver(null); },
   });
+  const grip = (key: string, name: string) => canDrag ? (
+    <span draggable aria-hidden="true" title={`Drag to move ${name}`}
+      onDragStart={(e) => { setDrag(key); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", key); }}
+      onDragEnd={() => { setDrag(null); setOver(null); }}
+      className="cursor-grab select-none px-0.5 text-xs muted opacity-0 group-hover:opacity-100">⠿</span>
+  ) : null;
   const overCls = (key: string) => (over === key ? "shadow-[inset_0_2px_0_var(--color-accent)] bg-accent-soft" : "");
 
   return (
@@ -94,7 +100,8 @@ export function Sidebar({ collections, currentId, total }: { collections: C[]; c
         const isOpen = open.has(c.id), ck = `c:${c.id}`;
         return (
           <div key={c.id} className="mt-1.5">
-            <div {...dnd(ck)} className={`group flex cursor-grab items-center rounded-md ${overCls(ck)} ${drag === ck ? "opacity-40" : ""}`}>
+            <div {...dnd(ck)} className={`group flex items-center rounded-md ${overCls(ck)} ${drag === ck ? "opacity-40" : ""}`}>
+              {grip(ck, c.name)}
               {renaming?.key === ck ? (
                 <form className="flex flex-1 gap-1 py-1" onSubmit={(e) => { e.preventDefault(); run(() => renameCollection(c.id, renaming.value)); }}>
                   <input className="input" autoFocus value={renaming.value} aria-label="Collection name" onChange={(e) => setRenaming({ key: ck, value: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
@@ -122,7 +129,8 @@ export function Sidebar({ collections, currentId, total }: { collections: C[]; c
                   const lk = `l:${l.id}`;
                   return (
                     <div key={l.id}>
-                      <div {...dnd(lk)} className={`group flex cursor-grab items-center rounded-md ${overCls(lk)} ${drag === lk ? "opacity-40" : ""}`}>
+                      <div {...dnd(lk)} className={`group flex items-center rounded-md ${overCls(lk)} ${drag === lk ? "opacity-40" : ""}`}>
+                        {grip(lk, l.name)}
                         {renaming?.key === lk ? (
                           <form className="flex flex-1 gap-1 py-1" onSubmit={(e) => { e.preventDefault(); run(() => renameSmartList(l.id, renaming.value)); }}>
                             <input className="input" autoFocus value={renaming.value} aria-label="List name" onChange={(e) => setRenaming({ key: lk, value: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
@@ -164,7 +172,7 @@ export function Sidebar({ collections, currentId, total }: { collections: C[]; c
         onClick={() => run(() => createCollection("New collection"), (r) => { const id = (r as { ok: true; data?: { id: string } }).data?.id; if (id) setRenaming({ key: `c:${id}`, value: "New collection" }); })}>
         + New collection
       </button>
-      <p className="mt-2 px-2.5 text-xs muted">{canDrag ? "Drag lists and collections to reorder or move them, or use ⋯." : "Use ⋯ to rename, reorder or move lists."}</p>
+      <p className="mt-2 px-2.5 text-xs muted">{canDrag ? "Drag the ⠿ beside a list or collection to reorder or move it, or use ⋯." : "Use ⋯ to rename, reorder or move lists."}</p>
       {error && <p role="alert" className="mt-2 px-2.5 text-sm text-bad">{error}</p>}
       </div>
     </aside>

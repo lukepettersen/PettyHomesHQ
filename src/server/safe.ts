@@ -1,3 +1,4 @@
+import { peopleChanged } from "@/server/peopleCache";
 import { ZodError } from "zod";
 import { requireUser, type SessionUser } from "@/server/auth";
 import { hasPermission, type Permission } from "@/server/permissions";
@@ -15,6 +16,7 @@ export async function guarded<T>(perm: Permission | null, fn: (user: SessionUser
   if (perm && !hasPermission(user.permissions, perm)) return { ok: false, error: "You don't have permission to do that." };
   try {
     const data = await fn(user);
+    peopleChanged(); // the People page rebuilds its cached rows (peopleCache.ts)
     return { ok: true, data };
   } catch (e) {
     if (e instanceof ZodError) return { ok: false, error: e.issues[0]?.message ?? "Check the form and try again." };

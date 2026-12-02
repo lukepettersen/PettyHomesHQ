@@ -198,14 +198,15 @@ export function clientNameOf(personName: string): string {
   return lasts.join("/") || personName.trim();
 }
 /** Gross and net for a new sale: gross = price × commission %; net = gross × the split % (the owner's usual one). */
-export const moneyFor = (price: number, pct: number, splitPct: number) => { const gross = Math.round(price * pct) / 100; return { gross, net: Math.round(gross * splitPct) / 100 }; };
+/** Gross = price × commission %; net = gross less any referral fee %, × split % (owner 2026-12-02: referral %). */
+export const moneyFor = (price: number, pct: number, splitPct: number, referralPct = 0) => { const gross = Math.round(price * pct) / 100; return { gross, net: Math.round(gross * (1 - referralPct / 100) * splitPct) / 100 }; };
 
 // ---------- All sales columns: which show, in the master file's order (owner request 2026-11-22) ----------
 export const SALE_COLUMNS = [
   ["client", "Client"], ["address", "Address"], ["city", "City"], ["zip", "ZIP"], ["closeDate", "Close date"], ["side", "Type"], ["status", "Status"],
   ["source", "Source"], ["initialSource", "Initial source"], ["lender", "Lender"], ["referredFrom", "Referred from"], ["price", "Sale price"],
   ["listPrice", "List price"], ["contributions", "Seller contributions"], ["commissionPct", "Comm %"], ["gross", "Gross"], ["fees", "Fees"],
-  ["net", "Net"], ["splitPct", "Split"], ["commissionPaid", "Paid"], ["onTime", "On time"],
+  ["net", "Net"], ["splitPct", "Split"], ["referralPct", "Referral %"], ["commissionPaid", "Paid"], ["onTime", "On time"],
 ] as const;
 export type SaleColumn = (typeof SALE_COLUMNS)[number][0];
 export const DEFAULT_SALE_COLUMNS: SaleColumn[] = ["client", "address", "closeDate", "side", "status", "source", "referredFrom", "price", "commissionPct", "gross", "net", "splitPct", "commissionPaid"];

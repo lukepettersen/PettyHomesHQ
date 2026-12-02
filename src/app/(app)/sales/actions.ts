@@ -12,7 +12,7 @@ const sale = z.object({
   status: z.enum(["pending", "closed", "fell_through"]), side: z.enum(["buyer", "seller"]), clientName: z.string().max(120), address: z.string().max(200), city: z.string().max(80),
   zip: z.string().max(10), closeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), source: z.string().max(60), initialSource: z.string().max(60), lender: z.string().max(80),
   referredFrom: z.string().max(120), onTime: z.enum(["", "YES", "NO"]), price: money, listPrice: money, contributions: money, commissionPct: z.number().min(0).max(100), gross: money,
-  fees: money, net: money, splitPct: z.number().min(0).max(1000), commissionPaid: z.boolean(), personIds: z.array(id).max(10),
+  fees: money, net: money, splitPct: z.number().min(0).max(1000), referralPct: z.number().min(0).max(100).default(0), commissionPaid: z.boolean(), personIds: z.array(id).max(10),
 });
 
 export async function saveSaleAction(saleId: string | null, input: unknown) {

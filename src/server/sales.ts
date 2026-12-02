@@ -46,7 +46,7 @@ export async function loadSales(user: SalesUser) {
     review: Array.isArray(r.review) ? (r.review as { id: string; name: string; why: string }[]) : null,
     people: r.people.filter((p) => !p.person.deletedAt).map((p) => ({ id: p.person.id, name: p.person.name })),
     price: r.money?.price ?? 0, listPrice: r.money?.listPrice ?? 0, contributions: r.money?.contributions ?? 0, commissionPct: r.money?.commissionPct ?? 0,
-    gross: r.money?.gross ?? 0, fees: r.money?.fees ?? 0, net: r.money?.net ?? 0, splitPct: r.money?.splitPct ?? 0, commissionPaid: r.money?.commissionPaid ?? false,
+    gross: r.money?.gross ?? 0, fees: r.money?.fees ?? 0, net: r.money?.net ?? 0, splitPct: r.money?.splitPct ?? 0, referralPct: r.money?.referralPct ?? 0, commissionPaid: r.money?.commissionPaid ?? false,
   }));
 }
 export type SaleView = Awaited<ReturnType<typeof loadSales>>[number];
@@ -54,14 +54,14 @@ export const statsOf = (rows: SaleView[]): StatSale[] => rows.map((r) => ({ stat
 
 export type SaleInput = {
   status: string; side: string; clientName: string; address: string; city: string; zip: string; closeDate: string | null; source: string; initialSource: string; lender: string;
-  referredFrom: string; onTime: string; price: number; listPrice: number; contributions: number; commissionPct: number; gross: number; fees: number; net: number; splitPct: number;
+  referredFrom: string; onTime: string; price: number; listPrice: number; contributions: number; commissionPct: number; gross: number; fees: number; net: number; splitPct: number; referralPct: number;
   commissionPaid: boolean; personIds: string[];
 };
 const saleData = (v: SaleInput) => ({ status: v.status, side: v.side, clientName: v.clientName.trim().slice(0, 120), address: v.address.trim().slice(0, 200), city: v.city.trim().slice(0, 80),
   zip: v.zip.trim().slice(0, 10), closeDate: v.closeDate ? dateFromIso(v.closeDate) : null, source: v.source.trim().slice(0, 60), initialSource: v.initialSource.trim().slice(0, 60),
   lender: v.lender.trim().slice(0, 80), referredFrom: v.referredFrom.trim().slice(0, 120), onTime: v.onTime });
 const moneyData = (v: SaleInput) => ({ price: Math.round(v.price), listPrice: Math.round(v.listPrice), contributions: Math.round(v.contributions), commissionPct: v.commissionPct,
-  gross: v.gross, fees: v.fees, net: v.net, splitPct: v.splitPct, commissionPaid: v.commissionPaid });
+  gross: v.gross, fees: v.fees, net: v.net, splitPct: v.splitPct, referralPct: v.referralPct, commissionPaid: v.commissionPaid });
 
 export async function saveSale(user: SalesUser, id: string | null, v: SaleInput) {
   ownerOnly(user);
@@ -240,8 +240,12 @@ export async function syncSaleFromPa(paId: string): Promise<void> {
     if (!m) { await db.saleMoney.create({ data: { saleId: had.id, price: pa.price, listPrice, contributions, commissionPct: pct, ...moneyFor(pa.price, pct, await usualSplit()), splitPct: await usualSplit() } }); return; }
     // Every contract term follows on each save (owner 2026-12-02: seller contributions changed on the contract but
     // the sale kept $0, because only a price or commission change used to copy anything over).
+    // A closed sale's money is the owner's (owner 2026-12-02: the catch-up re-copied a closed contract with no
+    // commission and zeroed its net), so contract edits only change money while the sale is pending.
+    if (had.status === "closed") { await db.salePerson.upsert({ where: { saleId_personId: { saleId: had.id, personId: pa.file.personId } }, update: {}, create: { saleId: had.id, personId: pa.file.personId } }); return; }
     const upd: { price?: number; commissionPct?: number; gross?: number; net?: number; listPrice?: number; contributions?: number } = {};
-    if (m.price !== pa.price || m.commissionPct !== pct) Object.assign(upd, { price: pa.price, commissionPct: pct }, moneyFor(pa.price, pct, m.splitPct || (await usualSplit())));
+    const usePct = pa.commission?.commission ? pct : m.commissionPct; // no commission on the contract: keep the sale's
+    if (m.price !== pa.price || m.commissionPct !== usePct) Object.assign(upd, { price: pa.price, commissionPct: usePct }, moneyFor(pa.price, usePct, m.splitPct || (await usualSplit()), m.referralPct));
     if (listPrice && listPrice !== m.listPrice) upd.listPrice = listPrice;
     if (contributions !== m.contributions) upd.contributions = contributions;
     if (Object.keys(upd).length) await db.saleMoney.update({ where: { saleId: had.id }, data: upd });
@@ -249,6 +253,17 @@ export async function syncSaleFromPa(paId: string): Promise<void> {
   } catch (e) {
     console.error("Sales: couldn't update the sale for a contract:", e instanceof Error ? e.name : "error");
   }
+}
+
+/** Once (2026-12-02): puts back the Rotman sale the catch-up zeroed (its master-file numbers), if it's still zeroed. */
+export async function repairRotmanOnce(user: SalesUser) {
+  ownerOnly(user);
+  const key = "sales.repair.rotman";
+  if (await db.appSetting.findUnique({ where: { key } })) return;
+  if (!(await db.appSetting.create({ data: { key, value: new Date().toISOString() } }).then(() => true, () => false))) return;
+  const sale = await db.sale.findFirst({ where: { address: { contains: "6312 Limerick", mode: "insensitive" }, deletedAt: null }, include: { money: true } });
+  if (!sale?.money || (sale.money.price === 832000 && sale.money.net > 0 && sale.money.commissionPct < 10)) return;
+  await db.saleMoney.update({ where: { saleId: sale.id }, data: { price: 832000, commissionPct: 2.5, gross: 20800, net: 11242.4, contributions: 1500 } });
 }
 
 /** Once (2026-12-02): re-copies every contract's terms onto its sale, so ones edited before the fix catch up. */

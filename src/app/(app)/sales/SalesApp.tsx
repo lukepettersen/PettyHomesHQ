@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { SaleView } from "@/server/sales";
-import { breakdown, compareYears, dashboard, DEFAULT_SALE_COLUMNS, MONTHS, periodOf, SALE_COLUMNS, SOURCES, STATUS_LABEL, saleYears, summaryBy, type DashCard, type SaleColumn, type SummaryBy, type StatSale, type Totals } from "@/lib/sales";
+import { breakdown, compareYears, dashboard, DEFAULT_SALE_COLUMNS, MONTHS, periodOf, SALE_COLUMNS, SOURCES, STATUS_LABEL, saleYears, summaryBy, type DashCard, type SaleColumn, type SummaryBy, type StatSale, type Totals, moneyFor } from "@/lib/sales";
 import { Dashboard } from "./Dashboard";
 import { applyImportAction, deleteSaleAction, findPeopleAction, previewImportAction, resolveReviewAction, saveColumnsAction, saveSaleAction } from "./actions";
 
@@ -109,7 +109,7 @@ function Summary({ rows, today }: { rows: SaleView[]; today: string }) {
 
 /** The master file's DATA tab: every sale, filterable and editable. */
 // All sales columns: how each one shows, sorts and aligns (owner request 2026-11-22: sort by any column, pick which show).
-const NUM: SaleColumn[] = ["price", "listPrice", "contributions", "commissionPct", "gross", "fees", "net", "splitPct"];
+const NUM: SaleColumn[] = ["price", "listPrice", "contributions", "commissionPct", "gross", "fees", "net", "splitPct", "referralPct"];
 const STATUS_ORDER: Record<string, number> = { pending: 0, closed: 1, fell_through: 2 };
 function sortValue(r: SaleView, k: SaleColumn): string | number {
   switch (k) {
@@ -130,6 +130,7 @@ function cell(r: SaleView, k: SaleColumn) {
     case "status": return <><span className={`rounded-full px-2 text-xs font-semibold ${r.status === "closed" ? "bg-accent-soft text-accent" : r.status === "pending" ? "bg-[#e3ecf7] text-[#24507a]" : "bg-sunken"}`}>{STATUS_LABEL[r.status]}</span>{r.paId && <span className="block text-[10px] muted">from HQ contract</span>}</>;
     case "commissionPct": return r.commissionPct ? pct(r.commissionPct) : "—";
     case "splitPct": return r.splitPct ? `${Math.round(r.splitPct)}%` : "—";
+    case "referralPct": return r.referralPct ? `${r.referralPct}%` : "—";
     case "commissionPaid": return r.status === "closed" ? (r.commissionPaid ? "Yes" : "No") : "—";
     case "price": case "listPrice": case "contributions": case "gross": case "fees": case "net": return $(r[k]);
     default: return <span className="text-xs">{r[k]}</span>;
@@ -229,7 +230,7 @@ function ColumnPicker({ columns, onDone }: { columns: SaleColumn[]; onDone: () =
 
 type Draft = Omit<SaleView, "id" | "paId" | "review" | "people"> & { people: { id: string; name: string }[] };
 const blank = (today: string): Draft => ({ status: "pending", side: "buyer", clientName: "", address: "", city: "", zip: "", closeDate: today, source: "", initialSource: "", lender: "", referredFrom: "", onTime: "",
-  price: 0, listPrice: 0, contributions: 0, commissionPct: 2.7, gross: 0, fees: 0, net: 0, splitPct: 94, commissionPaid: false, people: [] });
+  price: 0, listPrice: 0, contributions: 0, commissionPct: 2.7, gross: 0, fees: 0, net: 0, splitPct: 94, referralPct: 0, commissionPaid: false, people: [] });
 
 function SaleEditor({ sale, today, onDone }: { sale: SaleView | null; today: string; onDone: () => void }) {
   const router = useRouter();
@@ -242,7 +243,7 @@ function SaleEditor({ sale, today, onDone }: { sale: SaleView | null; today: str
   useEffect(() => { if (q.trim().length < 2) return; const t = setTimeout(() => { void findPeopleAction(q).then((r) => r.ok && setHits(r.data!)); }, 200); return () => clearTimeout(t); }, [q]);
   const set = (p: Partial<Draft>) => setD({ ...d, ...p });
   // Gross = price × commission %; net = gross × split %, as in the master file (both can still be typed over).
-  const recalc = (p: Partial<Draft>) => { const n = { ...d, ...p }; const gross = Math.round(n.price * n.commissionPct) / 100; setD({ ...n, gross, net: Math.round(gross * n.splitPct) / 100 }); };
+  const recalc = (p: Partial<Draft>) => { const n = { ...d, ...p }; setD({ ...n, ...moneyFor(n.price, n.commissionPct, n.splitPct, n.referralPct) }); }; // net = gross less referral %, × split %
   const save = () => start(async () => {
     setError("");
     const { people, ...rest } = d;
@@ -252,7 +253,7 @@ function SaleEditor({ sale, today, onDone }: { sale: SaleView | null; today: str
   });
   const remove = () => start(async () => { const r = await deleteSaleAction(sale!.id); if (!r.ok) { setError(r.error); return; } onDone(); router.refresh(); });
   const box = "input mt-1 w-full";
-  const numBox = (k: "price" | "listPrice" | "contributions" | "commissionPct" | "gross" | "fees" | "net" | "splitPct", label: string, calc = false) => (
+  const numBox = (k: "price" | "listPrice" | "contributions" | "commissionPct" | "gross" | "fees" | "net" | "splitPct" | "referralPct", label: string, calc = false) => (
     <label className="label">{label}<input className={box} inputMode="decimal" value={String(d[k])} onChange={(e) => { const v = Number(e.target.value.replace(/[$,%\s]/g, "")) || 0; if (calc) recalc({ [k]: v }); else set({ [k]: v }); }} /></label>
   );
   return (
@@ -272,7 +273,7 @@ function SaleEditor({ sale, today, onDone }: { sale: SaleView | null; today: str
         <label className="label">Initial source<input className={box} list="sale-sources" value={d.initialSource} onChange={(e) => set({ initialSource: e.target.value.toUpperCase() })} /></label>
         <label className="label">On-time close?<select className={box} value={d.onTime} onChange={(e) => set({ onTime: e.target.value })}><option value="">—</option><option>YES</option><option>NO</option></select></label>
         {numBox("price", "Sale price", true)}{numBox("listPrice", "List price")}{numBox("contributions", "Seller contributions")}{numBox("commissionPct", "Commission %", true)}
-        {numBox("gross", "Gross commission")}{numBox("fees", "Fees (brokerage, TC, admin…)")}{numBox("splitPct", "Split %", true)}{numBox("net", "Commission (net)")}
+        {numBox("gross", "Gross commission")}{numBox("fees", "Fees (brokerage, TC, admin…)")}{numBox("referralPct", "Referral fee %", true)}{numBox("splitPct", "Split %", true)}{numBox("net", "Commission (net)")}
         <label className="mt-6 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={d.commissionPaid} onChange={(e) => set({ commissionPaid: e.target.checked })} />Commission paid</label>
       </div>
       <datalist id="sale-sources">{SOURCES.map((s) => <option key={s} value={s} />)}</datalist>

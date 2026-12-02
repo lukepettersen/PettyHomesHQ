@@ -1042,5 +1042,6 @@ model SaleMoney {
   fees           Float   @default(0) // brokerage fee, LC, TC, E&O, media, referral, admin…
   net            Float   @default(0) // commission to the owner after the split
   splitPct       Float   @default(0) // 94 = 94%
+  referralPct    Float   @default(0) // referral fee paid out of the gross, 25 = 25% (owner 2026-12-02)
   commissionPaid Boolean @default(false)
 }
