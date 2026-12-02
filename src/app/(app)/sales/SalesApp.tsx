@@ -57,8 +57,8 @@ function Summary({ rows, today }: { rows: SaleView[]; today: string }) {
   const years = useMemo(() => saleYears(all, today), [all, today]); // every year with a sale, pending included
   const [by, setBy] = useState<SummaryBy>("year");
   const [onlyYear, setOnlyYear] = useState(0); // 0 = every year
-  const [sort, setSort] = useState<{ key: SumKey; desc: boolean }>({ key: "key", desc: false });
-  const sortBy = (key: SumKey) => setSort((s) => s.key === key ? { key, desc: !s.desc } : { key, desc: key !== "key" });
+  const [sort, setSort] = useState<{ key: SumKey; desc: boolean }>({ key: "key", desc: true });
+  const sortBy = (key: SumKey) => setSort((s) => s.key === key ? { key, desc: !s.desc } : { key, desc: true });
   const pickBy = (b: SummaryBy) => { setBy(b); if (b !== "year" && !onlyYear) setOnlyYear(Number(today.slice(0, 4))); if (b === "year") setOnlyYear(0); };
   const show = (k: SumKey, y: SumRow) => k === "pending" ? (y.pending ? `${y.pending} · ${$(y.pendingVolume)}` : "—") : k === "deals" ? y.deals : k === "netPct" || k === "grossPct" ? pct(y[k]) : k === "splitPct" ? `${Math.round(y.splitPct)}%` : k === "key" ? "" : $(y[k]);
   const table = (title: string, side?: "buyer" | "seller") => {

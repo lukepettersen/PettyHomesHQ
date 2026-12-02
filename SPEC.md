@@ -1628,3 +1628,4 @@ None right now. New ones get added here.
 - **Buyer's new address on close** *(owner request 2026-12-02)*: Mark closed on a buyer deal makes the home they bought
   their Home + mailing address (contact page, labels, merge fields); an old "Home" becomes "Previous home"; other
   addresses stay; if it's already on file it just becomes the mailing one.
+- **Summary newest first** *(owner 2026-12-02)*: the Summary tables list the newest year (or quarter/month) at the top.
