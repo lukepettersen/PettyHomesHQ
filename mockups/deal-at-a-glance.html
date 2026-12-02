@@ -26,20 +26,23 @@ h2{margin:6px 0 0;font-size:24px}.sub{color:var(--mute)}.pill{display:inline-blo
 .rows small{color:var(--mute);display:block;font-size:13px}
 .ppl div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.ppl div:last-child{border:0}
 .ppl a{color:var(--olive);font-weight:600;text-decoration:none}.ppl small{color:var(--mute)}
+.tl{display:flex;justify-content:space-between;position:relative;margin:22px 40px 4px}.tl:before{content:"";position:absolute;left:8%;right:8%;top:17px;height:3px;background:var(--olive)}
+.st{position:relative;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}.dot{width:36px;height:36px;border-radius:50%;background:var(--olive);color:#fff;display:grid;place-items:center;font-weight:700;margin-bottom:8px}
+.st.now .dot{background:var(--card);border:4px solid #c47a5a;box-shadow:0 0 0 5px var(--warnbg)}.st small{color:var(--mute);font-weight:700;letter-spacing:.06em;font-size:12px}.st b{font-size:20px}.st em{font-style:normal;font-weight:600;color:var(--olive);font-size:14px}.st.now em{color:var(--warn)}
+.pb{display:flex;gap:6px;align-items:flex-start}.pb a{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 10px;font-size:13px}
 .notes{margin-top:12px;white-space:pre-line}.tag{font-size:13px;color:var(--mute)}
 .callout{margin-top:22px;font-size:14px;color:var(--mute);border-left:3px solid var(--olive);padding-left:10px}
 </style></head><body><div class="wrap">
 <p class="note">Mockup with sample data from the Herkenhoff/Dirkes deal. This is the deal box on a contact page.</p>
 <div class="card">
   <div class="top">
-    <div><span class="chip">BUYER</span><h2>5013 William Ave</h2><div class="sub">Edina, MN 55436 · $457,500</div><span class="pill">Pending</span></div>
+    <div><span class="chip">BUYER</span><h2>5013 William Ave</h2><div class="sub">Edina, MN 55436 · $457,500</div><div><span class="pill">Pending</span> <span class="sub">Next: <b style="color:var(--ink)">Closing Jan 8</b> (in 37 days)</span></div></div>
     <div class="btns"><button class="btn p">Mark closed</button><button class="btn">Fell through</button><button class="btn">Request paperwork</button><button class="btn">Edit contract</button><button class="btn">Make post</button><button class="btn">More ▾</button></div>
   </div>
-  <div class="dates">
-    <div class="d done">Final acceptance<b>✓ Nov 24</b></div>
-    <div class="d soon">Inspection<b>Dec 4 · 2 days</b></div>
-    <div class="d">Financing<b>Dec 20 · 18 days</b></div>
-    <div class="d">Closing<b>Jan 8 · 37 days</b></div>
+  <div class="tl">
+    <div class="st done"><span class="dot">✓</span><small>FINAL ACCEPTANCE</small><b>Nov 24</b><em>Met</em></div>
+    <div class="st done"><span class="dot">✓</span><small>INSPECTION DEADLINE</small><b>Dec 1</b><em>Met</em></div>
+    <div class="st now"><span class="dot"></span><small>CLOSING</small><b>Jan 8</b><em>In 37 days</em></div>
   </div>
   <div class="grid">
     <div class="box">
@@ -63,14 +66,13 @@ Sellers want to leave the patio furniture. Riley works nights, so text instead o
       <p class="tag">Hidden because they're "No": referral fee, Material Defect Clause, new construction.</p>
     </div>
     <div class="box ppl">
-      <p class="h">People on this deal</p>
-      <div><span>Andrew Herkenhoff<br><small>Client</small></span><a href="#">Call · Text</a></div>
-      <div><span>Riley Dirkes<br><small>Client</small></span><a href="#">Call · Text</a></div>
-      <div><span>Jane Lender<br><small>Lender · Bell Bank</small></span><a href="#">Call</a></div>
-      <div><span>Edina Title<br><small>Title</small></span><a href="#">Call</a></div>
-      <div><span>Sam Agent<br><small>Listing agent</small></span><a href="#">Call · Text</a></div>
+      <p class="h">People</p>
+      <div><span><b>Tracy Sue Bolen</b><br><small>Buyer's Lender · American Pacific Mortgage</small><br><small>tracy.bolen@apmortgage.com</small></span><span class="pb"><a href="#">Email</a></span></div>
+      <div><span><b>Real Tech</b><br><small>Buyer's Title · Michelle Krail</small><br><small>rttsales@realtechtitle.com</small></span><span class="pb"><a href="#">Email</a></span></div>
+      <div><span><b>Corey McCracken</b><br><small>Seller's Agent</small><br><small>corey@coreysold.com · 651-248-6366</small></span><span class="pb"><a href="#">Email</a><a href="#">Call</a><a href="#">Text</a></span></div>
+      <div><span><b>Real Tech</b><br><small>Seller's Title</small><br><small>rttsales@realtechtitle.com</small></span><span class="pb"><a href="#">Email</a></span></div>
     </div>
   </div>
 </div>
-<p class="callout">The Instagram post descriptions would move to their own small card below this one. For a buyer who's still looking, the box would show areas, price range, lender and when the buyer rep agreement ends.</p>
+<p class="callout">Buttons stay top right and the timeline stays as it is now. The Instagram post descriptions would move to their own small card below this one. For a buyer who's still looking, the box would show areas, price range, lender and when the buyer rep agreement ends.</p>
 </div></body></html>
