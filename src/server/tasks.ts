@@ -4,7 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { isDueForTouch } from "@/lib/filters";
 import { initials, isoFromDate, todayCentral } from "@/lib/normalize";
 import { centralDayStart } from "@/lib/texting";
-import { birthdayName, categoryOf, importantDateTasks, isWeekend, parseSubtasks, type Subtask } from "@/lib/tasks";
+import { birthdayName, categoryOf, importantDateTasks, isCardTask, isWeekend, parseSubtasks, type Subtask } from "@/lib/tasks";
 import { CONTRACT_ANCHORS, timingLabel, type Anchor } from "@/lib/templates";
 
 /** A task checked off today: who did it and when. */
@@ -115,7 +115,7 @@ export async function loadDateTasks(team: TeamMember[], today: string, personId?
  * birthday person; a homeiversary to the household's mailing name. Both use the mailing address.
  */
 async function withMailTo(rows: TaskRow[]): Promise<TaskRow[]> {
-  const dated = rows.filter((r) => r.cat === "dates" && r.personId);
+  const dated = rows.filter((r) => r.cat === "dates" && r.personId && isCardTask(r)); // cards only: no address or label on a text
   if (!dated.length) return rows;
   const dateId = (r: TaskRow) => /^date:([^:]+):/.exec(r.sourceKey ?? "")?.[1] ?? null;
   const [people, dates] = await Promise.all([
@@ -124,7 +124,7 @@ async function withMailTo(rows: TaskRow[]): Promise<TaskRow[]> {
   ]);
   const person = new Map(people.map((p) => [p.id, p])), date = new Map(dates.map((d) => [d.id, d]));
   return rows.map((r) => {
-    const p = r.cat === "dates" && r.personId ? person.get(r.personId) : undefined;
+    const p = r.cat === "dates" && r.personId && isCardTask(r) ? person.get(r.personId) : undefined;
     if (!p) return r;
     const d = date.get(dateId(r) ?? "");
     return { ...r, mailTo: { name: d?.kind === "birthday" ? birthdayName(p.name, d.whose) : p.mailingName || p.name, address: p.address } };

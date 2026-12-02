@@ -1623,3 +1623,5 @@ None right now. New ones get added here.
   is headed" (Future projections) and By lead source (with bars) side by side. Cards keep their own height; big
   amounts in tables read as $26.6M. Saved dashboards were moved to this layout once; extra cards stay after it. New
   card size "Big".
+- **Cards only on labels** *(owner 2026-12-02)*: on Important dates, only card tasks show the mailing name/address
+  and go on Labels; text, email and call reminders (by type, or a title starting "Text…", "Email…", "Call…") don't.

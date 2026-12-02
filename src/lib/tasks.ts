@@ -193,6 +193,10 @@ export function importantDateTasks(dates: DateInput[], reminders: ReminderInput[
   return out;
 }
 
+/** An Important dates task that's a card to mail (owner 2026-12-02: "Text Happy Homeiversary" got a label). Texts,
+ *  emails and calls aren't, by their type or by how the title starts. */
+export const isCardTask = (t: { kind: string; title: string }) => !["text", "email", "call"].includes(t.kind) && !/^\s*(text|email|e-mail|call)\b/i.test(t.title);
+
 /**
  * Who a birthday card goes to: just the birthday person, with their last name (owner request 2026-10-27).
  * "Sam & Lena Ortiz" + "Lena" → "Lena Ortiz"; "Sam Ortiz & Lena Brooks" + "Lena" → "Lena Brooks"; a child "Mia" → "Mia Ortiz".

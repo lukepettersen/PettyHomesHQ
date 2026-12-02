@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { birthdayName, checklistOrder, categoryOf, dueLabel, formatTime, importantDateTasks, nextDue, parseQuickAdd, parseTime, stripPersonWord, pickPerson, titleCase } from "./tasks";
+import { birthdayName, checklistOrder, categoryOf, dueLabel, formatTime, importantDateTasks, nextDue, parseQuickAdd, parseTime, stripPersonWord, pickPerson, titleCase, isCardTask } from "./tasks";
 
 const TODAY = "2026-10-13"; // a Tuesday
 
@@ -157,5 +157,13 @@ describe("quarterly repeat (owner request 2026-11-01)", () => {
     expect(nextDue("2026-11-01", "QUARTERLY")).toBe("2027-02-01");
     expect(parseQuickAdd("submit MN wage report quarterly", "2026-11-01").repeat).toBe("QUARTERLY");
     expect(parseQuickAdd("pay estimated taxes every quarter", "2026-11-01").repeat).toBe("QUARTERLY");
+  });
+});
+
+describe("cards vs texts on Important dates (owner 2026-12-02)", () => {
+  it("only cards get an address and a label", () => {
+    expect(isCardTask({ kind: "task", title: "Send Birthday Card · Amanda" })).toBe(true);
+    expect(isCardTask({ kind: "task", title: "Text Happy Homeiversary" })).toBe(false);
+    expect(isCardTask({ kind: "text", title: "Happy birthday" })).toBe(false);
   });
 });
