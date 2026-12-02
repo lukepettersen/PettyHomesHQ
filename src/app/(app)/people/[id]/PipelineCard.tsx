@@ -1,5 +1,6 @@
 "use client";
 
+import { isPending } from "@/lib/pa";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { fileLine, kMoney, type FileKind, type FileSection, type FileView } from "@/lib/files";
@@ -10,7 +11,7 @@ import type { PaView } from "@/lib/pa";
 import { OfferModal } from "./OfferModal";
 
 /** Contact page → Pipeline: this person's buyer and listing files, + Add buyer / + Add seller. */
-export function PipelineCard({ fileForms, personId, personName, files, contracts, statuses, canSeeCommission }: { fileForms: Record<"buyer" | "listing", FileSection[]>; personId: string; personName: string; files: FileView[]; contracts: PaView[]; statuses: Record<"buyer" | "listing", StatusRow[]>; canSeeCommission: boolean }) {
+export function PipelineCard({ fileForms, personId, personName, files, contracts, statuses, canSeeCommission, pendingAt = [], today = "" }: { pendingAt?: Parameters<typeof isPending>[1]; today?: string; fileForms: Record<"buyer" | "listing", FileSection[]>; personId: string; personName: string; files: FileView[]; contracts: PaView[]; statuses: Record<"buyer" | "listing", StatusRow[]>; canSeeCommission: boolean }) {
   const router = useRouter();
   const [adding, setAdding] = useState<FileKind | null>(null);
   const [msg, setMsg] = useState("");
@@ -23,7 +24,7 @@ export function PipelineCard({ fileForms, personId, personName, files, contracts
         {files.map((f) => (
           <li key={f.id} className="flex items-start justify-between gap-2 border-t border-misty/60 py-1.5 text-sm first:border-0">
             <span className="min-w-0"><SideChip kind={f.kind} /> <span className={f.closedAt ? "muted" : ""}>{f.kind === "buyer" ? (contracts.find((c) => c.fileId === f.id && c.state === "active")?.address.split(",")[0] ?? fileLine(f)) : (f.address ?? "Listing").split(",")[0]}</span>
-              <span className="block text-xs muted">{contracts.some((c) => c.fileId === f.id && c.state === "active") ? "Under contract" : f.status}</span></span>
+              <span className="block text-xs muted">{(() => { const c = contracts.find((x) => x.fileId === f.id && x.state === "active"); return c ? (isPending(c, pendingAt, today) ? "Pending" : "Under contract") : f.status; })()}</span></span>
             {(() => { const price = contracts.find((c) => c.fileId === f.id && c.state === "active")?.price ?? f.price; return price ? <span className="text-xs muted">{kMoney(price)}</span> : null; })()}
           </li>
         ))}
@@ -34,7 +35,7 @@ export function PipelineCard({ fileForms, personId, personName, files, contracts
           {shownContracts.map((c) => (
             <li key={c.id} className="flex items-start justify-between gap-2 border-t border-misty/60 py-1.5 text-sm">
               <span className="min-w-0"><SideChip kind="Contract" /> {c.address.split(",")[0]}
-                <span className="block text-xs muted">{c.state === "active" ? "Under contract" : c.state === "closed" ? `Closed${c.endedOn ? ` ${c.endedOn.slice(5).replace("-", "/")}` : ""}` : "Fell through"}</span></span>
+                <span className="block text-xs muted">{c.state === "active" ? (isPending(c, pendingAt, today) ? "Pending" : "Under contract") : c.state === "closed" ? `Closed${c.endedOn ? ` ${c.endedOn.slice(5).replace("-", "/")}` : ""}` : "Fell through"}</span></span>
               <span className="text-xs muted">{kMoney(c.price)}</span>
             </li>
           ))}
