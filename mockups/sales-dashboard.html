@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sales Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Mukta+Mahee:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#faf6f0;--card:#fff;--line:#e8dfd2;--ink:#2f2b26;--mute:#7a7268;--olive:#5c5f45;--good:#4f7a4a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Mukta Mahee",system-ui,sans-serif;padding:24px 32px}
+.row{display:grid;gap:14px;margin-bottom:14px}.r6{grid-template-columns:repeat(4,1fr)}.r2{grid-template-columns:1fr 1fr;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.k{font-size:12px;font-weight:700;letter-spacing:.07em;color:var(--mute);text-transform:uppercase}
+.v{font-size:30px;font-weight:800;line-height:1.15;margin-top:2px}.s{font-size:14px;color:var(--mute)}.up{color:var(--good);font-weight:600}
+.big .v{font-size:34px}.money .v{color:var(--olive)}
+.sec{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--mute);text-transform:uppercase;margin:18px 2px 8px}
+h3{margin:0 0 6px;font-size:17px}table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;padding:4px 0;font-weight:700}th:first-child,td:first-child{text-align:left}
+td{padding:6px 0;border-top:1px solid var(--line);text-align:right}td:first-child{font-weight:600}
+.bar{height:6px;border-radius:3px;background:#dfe3cf;margin-top:3px}.bar i{display:block;height:6px;border-radius:3px;background:var(--olive)}
+.pill{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 14px;margin-right:6px;font-weight:600}.pill.on{background:var(--olive);color:#fff;border-color:var(--olive)}
+.note{color:var(--mute);font-size:14px;margin:0 0 16px}
+</style></head><body>
+<p class="note">Mockup with your 2026 numbers. Same cards you have now, grouped and sized so nothing stretches.</p>
+<div style="display:flex;justify-content:space-between;margin-bottom:16px"><div><span class="pill">This month</span><span class="pill">This quarter</span><span class="pill on">Whole year</span></div><div><span class="pill">2026 ▾</span><span class="pill">Customize</span></div></div>
+
+<div class="sec">2026 so far</div>
+<div class="row r6">
+  <div class="card big"><div class="k">Sales</div><div class="v">53</div><div class="s"><span class="up">▲ 20%</span> vs 2025 · 0 pending</div></div>
+  <div class="card big"><div class="k">Volume</div><div class="v">$26.6M</div><div class="s"><span class="up">▲ 34%</span> vs 2025</div></div>
+  <div class="card big"><div class="k">Gross commission</div><div class="v">$696,727</div><div class="s">2.62% of volume</div></div>
+  <div class="card big money"><div class="k">Net income</div><div class="v">$577,828</div><div class="s">82.9% split · <span class="up">▲ 58%</span></div></div>
+</div>
+<div class="row r6">
+  <div class="card"><div class="k">Commission paid</div><div class="v" style="font-size:24px;color:var(--olive)">$577,828</div><div class="s">53 sales</div></div>
+  <div class="card"><div class="k">Commission not paid</div><div class="v" style="font-size:24px">$0</div><div class="s">0 sales</div></div>
+  <div class="card"><div class="k">Closed sales</div><div class="v" style="font-size:24px">53</div><div class="s">$26,613,405</div></div>
+  <div class="card"><div class="k">Pending sales</div><div class="v" style="font-size:24px">0</div><div class="s">closing in 2026</div></div>
+</div>
+
+<div class="row r2">
+  <div class="card"><h3>Where the year is headed</h3>
+    <table><tr><th>Pace</th><th>Sales</th><th>Volume</th><th>Income</th></tr>
+    <tr><td>Current year</td><td>53</td><td>$26.6M</td><td>$577,828</td></tr>
+    <tr><td>Last 12 months</td><td>55</td><td>$27.4M</td><td>$598,051</td></tr>
+    <tr><td>Last 6 months</td><td>76</td><td>$33.5M</td><td>$771,298</td></tr>
+    <tr><td>Last 3 months</td><td>56</td><td>$24.0M</td><td>$531,487</td></tr></table></div>
+  <div class="card"><h3>By lead source</h3>
+    <table><tr><th>Source</th><th>Sales</th><th>Volume</th><th>Net</th></tr>
+    <tr><td>Past client referral<div class="bar"><i style="width:100%"></i></div></td><td>22</td><td>$12.8M</td><td>$310,372</td></tr>
+    <tr><td>Sphere<div class="bar"><i style="width:29%"></i></div></td><td>8</td><td>$3.7M</td><td>$73,491</td></tr>
+    <tr><td>Team lead<div class="bar"><i style="width:21%"></i></div></td><td>6</td><td>$2.8M</td><td>$36,002</td></tr>
+    <tr><td>Industry referral<div class="bar"><i style="width:21%"></i></div></td><td>6</td><td>$2.7M</td><td>$48,869</td></tr>
+    <tr><td>Repeat past client<div class="bar"><i style="width:18%"></i></div></td><td>6</td><td>$2.3M</td><td>$50,111</td></tr>
+    <tr><td>Sphere referral<div class="bar"><i style="width:13%"></i></div></td><td>3</td><td>$1.7M</td><td>$43,642</td></tr>
+    <tr><td>Lender referral<div class="bar"><i style="width:3%"></i></div></td><td>1</td><td>$385K</td><td>$9,771</td></tr>
+    <tr><td>Personal referral<div class="bar"><i style="width:2%"></i></div></td><td>1</td><td>$237K</td><td>$5,570</td></tr></table></div>
+</div>
+</body></html>
