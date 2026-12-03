@@ -1638,3 +1638,6 @@ None right now. New ones get added here.
 - **Referral fee %** *(owner request 2026-12-02)*: each sale has a Referral fee % (Edit sale, and a column under
   Columns). Net = gross × (1 − referral %) × split %; it's figured when price, commission, referral or split change
   and can still be typed over.
+- **Invites only when asked** *(owner 2026-12-02)*: an appointment booked by texting HQ goes on the owner's calendar
+  and the contact's page; the contact gets a calendar invite only when that text says "invite" ("…and invite them",
+  "send Jeff an invite"). Checked in code, not left to the assistant.

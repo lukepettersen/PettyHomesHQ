@@ -35,7 +35,8 @@ const MODEL = "claude-opus-5-5";
 const MAX_TURNS = 8;
 const MEMORY_MIN = 30;
 
-type Me = { id: string; name: string; email: string; permissions: string[]; cell: string };
+// mayInvite: the owner's text asked for an invite (owner 2026-12-02: Jeff & Shelby got one they shouldn't have).
+type Me = { id: string; name: string; email: string; permissions: string[]; cell: string; mayInvite?: boolean };
 
 const SYSTEM = `You are the text assistant for the Petty Homes real estate team's CRM, called HQ. A team member texts you from their phone; you do what they ask with the tools, then reply by text.
 
@@ -49,7 +50,7 @@ Calendar:
 - If they name someone not in HQ, ask whether to put it on the calendar by itself or add them as a contact; don't do both.
 - add_contact adds someone new (find_people first so you don't add a duplicate). A couple or two people buying or selling together are ONE contact named like "Jack & Adonis Smith" (or "Jack Smith & Adonis Jones" when last names differ) with both phones and emails (labels like "Jack" / "Adonis"); never two contacts, unless the speaker asks for separate ones. When they give a name and a number or email to add, add it, then go on with what they asked in the same turn (e.g. add_contact, then text_client with the new id).
 - date YYYY-MM-DD from the calendar you're given; start/end 24-hour HH:MM. No end said: leave end "" (HQ uses an hour). No time said for a meeting: ask. "All day" or a reminder with no time: start "".
-- invite_client true when it's a meeting with the client (they'll get the calendar invite); false for things you do on your own (dropping off a sign, a reminder). Only list team members in with_team when the speaker says someone joins.
+- invite_client is false unless the speaker asks to invite them or send them an invite ("invite them", "send Jack an invite"). Booking, adding or scheduling an appointment is NOT asking for an invite: it just goes on the owner's calendar and the contact's page. Only list team members in with_team when the speaker says someone joins.
 - move_event / cancel_event change an appointment; get its id from person_details or my_schedule first.
 
 Other:
@@ -80,7 +81,7 @@ const tools: Anthropic.Beta.BetaTool[] = [
       kind: { type: "string", enum: ["other", "call", "buyer", "seller"], description: "With a contact: \"buyer\" for a buyer consult, \"seller\" for a seller/listing consult, \"call\" for a phone call, else \"other\"" },
       title: str("Short title, like \"Swing by house\" (no name: HQ adds their last name; ignored for call/buyer/seller, which HQ names)"),
       date: str("YYYY-MM-DD"), start: str('HH:MM 24-hour, or "" for all day'), end: str('HH:MM 24-hour, or ""'), location: str('Address or place, or ""'),
-      invite_client: { type: "boolean", description: "Send the contact a calendar invite" }, with_team: { type: "array", items: { type: "string" }, description: "First names of teammates joining (besides the speaker)" },
+      invite_client: { type: "boolean", description: "Send the contact a calendar invite. Only true when the speaker asked to invite them." }, with_team: { type: "array", items: { type: "string" }, description: "First names of teammates joining (besides the speaker)" },
     }, required: ["person_id", "kind", "title", "date", "start", "end", "location", "invite_client", "with_team"], additionalProperties: false } },
   { name: "move_event", description: "Change an appointment's day and time.", strict: true,
     input_schema: { type: "object", properties: { appointment_id: str("From person_details or my_schedule"), date: str("YYYY-MM-DD"), start: str('HH:MM or ""'), end: str('HH:MM or ""') }, required: ["appointment_id", "date", "start", "end"], additionalProperties: false } },
@@ -193,8 +194,9 @@ async function runTool(me: Me, name: string, a: Record<string, unknown>, seen: S
       const prefix = defaultTitle(p.name, "other");
       const named = types ? defaultTitle(p.name, kind, types) : (title.toLowerCase().startsWith(prefix.toLowerCase()) ? title : `${prefix}${title}`).slice(0, 120);
       const r = await bookAppt(me.id, { personId: p.id, type: kind, startFile: kind === "buyer" || kind === "seller", title: named, date: w.date, start: w.time, end, location: s("location").slice(0, 300),
-        invitees: [...(a.invite_client === true ? p.emails.map((e) => e.address) : []), me.name, ...joining.map((u) => u.name)] });
-      const invite = (await calendarConnection()) ? (a.invite_client === true && p.emails.length ? " Invite sent to them." : " On your calendar.") : "";
+        invitees: [...(a.invite_client === true && me.mayInvite !== false ? p.emails.map((e) => e.address) : []), me.name, ...joining.map((u) => u.name)] });
+      const inviting = a.invite_client === true && me.mayInvite !== false;
+      const invite = (await calendarConnection()) ? (inviting && p.emails.length ? " Invite sent to them." : " On your calendar.") : "";
       const extra = [r.started ? `Started their ${r.started === "buyer" ? "buyer" : "seller"} deal at Consult scheduled.` : "", r.tasks ? `${r.tasks} checklist step${r.tasks === 1 ? "" : "s"} added.` : ""].filter(Boolean).join(" ");
       await record(me.id, "appt", `✓ Booked "${named}" with ${p.name}, ${when(w.date, w.time, end)}.${invite}${extra ? ` ${extra}` : ""}`, { appointmentId: r.id });
       return `Booked (appointment id ${r.id}).`;
@@ -447,7 +449,8 @@ export async function runTextAgent(user: { id: string; name: string }, text: str
   if (!isConnected("claude")) return 'HQ\'s assistant isn\'t connected yet (ANTHROPIC_API_KEY in Railway). You can still text "task …" or "contact …".';
   const u = await db.user.findUnique({ where: { id: user.id }, include: { role: true } });
   if (!u?.isOwner) return "Couldn't find you in HQ."; // owner only (owner decision 2026-10-30); the router checks this too
-  const me: Me = { id: u.id, name: u.name, email: u.email, permissions: u.role.permissions, cell: u.forwardTo ? normalizePhone(u.forwardTo) : "" };
+  // Contacts get a calendar invite only when this text says "invite" (checked here, not left to the model).
+  const me: Me = { id: u.id, name: u.name, email: u.email, permissions: u.role.permissions, cell: u.forwardTo ? normalizePhone(u.forwardTo) : "", mayInvite: /\binvit/i.test(text) };
   const today = isoFromDate(todayCentral());
   const nowTime = new Date().toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" });
   const team = await db.user.findMany({ where: { status: { not: "DISABLED" } }, select: { name: true } });
