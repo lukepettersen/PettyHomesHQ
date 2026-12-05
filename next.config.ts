@@ -10,6 +10,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Each Railway deploy gets its own id, so a tab left open across an update reloads itself on its next click
+  // instead of asking the new server for page files that no longer exist.
+  deploymentId: process.env.RAILWAY_DEPLOYMENT_ID || process.env.RAILWAY_GIT_COMMIT_SHA || undefined,
   // Uploads pass through the sign-in proxy, which otherwise cuts request bodies off at 10 MB (Files card allows 100 MB).
   experimental: { proxyClientMaxBodySize: "101mb" },
   async headers() {
