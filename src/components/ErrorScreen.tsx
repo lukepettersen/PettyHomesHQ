@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isStaleVersionError, shouldAutoReload } from "@/lib/staleVersion";
+import { isConnectionError, isStaleVersionError, shouldAutoReload } from "@/lib/staleVersion";
 
 const KEY = "hq.autoReloadAt";
 
@@ -23,9 +23,9 @@ export default function ErrorScreen({ error, reset }: { error: Error & { digest?
 
   return (
     <div className="mx-auto max-w-md px-4 py-16 text-center">
-      <h1 className="text-xl font-bold">{reloading ? "HQ was just updated" : "This page hit a snag"}</h1>
+      <h1 className="text-xl font-bold">{reloading ? (isConnectionError(error) ? "Reconnecting…" : "HQ was just updated") : "This page hit a snag"}</h1>
       <p className="mt-2 text-sm opacity-75">
-        {reloading ? "Loading the newest version…" : "Reload to try again. If it keeps happening, send Luke a screenshot of this screen."}
+        {reloading ? (isConnectionError(error) ? "The connection dropped for a moment. Loading the page again…" : "Loading the newest version…") : "Reload to try again. If it keeps happening, send Luke a screenshot of this screen."}
       </p>
       {!reloading && (
         <div className="mt-5 flex justify-center gap-2">

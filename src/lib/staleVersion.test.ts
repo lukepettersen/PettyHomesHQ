@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStaleVersionError, shouldAutoReload } from "./staleVersion";
+import { isConnectionError, isStaleVersionError, shouldAutoReload } from "./staleVersion";
 
 describe("isStaleVersionError", () => {
   it("spots out-of-date page errors", () => {
@@ -7,10 +7,14 @@ describe("isStaleVersionError", () => {
     expect(isStaleVersionError({ message: 'Failed to find Server Action "abc". This request might be from an older or newer deployment.' })).toBe(true);
     expect(isStaleVersionError({ message: "Failed to fetch dynamically imported module: /_next/x.js" })).toBe(true);
     expect(isStaleVersionError({ message: "Failed to fetch" })).toBe(true);
+    expect(isStaleVersionError({ name: "TypeError", message: "network error" })).toBe(true);
+    expect(isConnectionError({ message: "network error" })).toBe(true);
+    expect(isConnectionError({ message: "Loading chunk 1 failed" })).toBe(false);
   });
   it("leaves real errors alone", () => {
     expect(isStaleVersionError({ message: "Cannot read properties of undefined (reading 'name')" })).toBe(false);
     expect(isStaleVersionError(null)).toBe(false);
+    expect(isStaleVersionError({ message: "Bad network error handling in widget" })).toBe(false);
   });
 });
 

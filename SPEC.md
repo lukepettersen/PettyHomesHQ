@@ -95,7 +95,7 @@ Principles:
   last 5 contacts opened on this device (from search or their page).
 - **Search from anywhere** in the top bar: matching people drop down as you type (name,
   phone or email); Enter opens the highlighted person; "See all results" opens People.
-- **After an update** *(2026-12-05)*: a tab left open while a new version is deployed reloads itself on its next click (Next.js `deploymentId` from Railway). If a page still errors because it is out of date, it shows "HQ was just updated" and reloads once (at most once a minute); any other error shows "This page hit a snag" with Reload, Try again and an error code to send Luke.
+- **After an update** *(2026-12-05)*: a tab left open while a new version is deployed reloads itself on its next click (Next.js `deploymentId` from Railway). If a page still errors because it is out of date, it shows "HQ was just updated" and reloads once (at most once a minute); a dropped connection ("network error") shows "Reconnecting…" and reloads the same way; any other error shows "This page hit a snag" with Reload, Try again and an error code to send Luke.
 - **Tools ▾:** dropdown of external links the owner adds in Admin → Tools menu (name + link).
   Opens in a new tab. Empty state: "+ Add a tool". Links must be http:// or https://.
 - **Bell:** @mentions for the signed-in user, unread count, "Mark all read"; clicking one
