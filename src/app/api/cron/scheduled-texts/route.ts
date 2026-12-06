@@ -10,6 +10,7 @@ import { sendDueDigest } from "@/server/deadlineDigest";
 import { sendDueOpenAlerts } from "@/server/eventAlerts";
 import { resyncRemindersOnce } from "@/server/events";
 import { dedupeShowingsOnce } from "@/server/showings";
+import { heartbeat } from "@/server/errorReports";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
   const run = async (name: string, job: () => Promise<number>) => {
     try { return await job(); } catch (e) { console.error(`Minute timer: ${name} failed:`, e instanceof Error ? e.message : "unknown error"); return 0; }
   };
+  await run("heartbeat", heartbeat); // Admin → Problems: "HQ was up at this minute, using this much memory"
   await run("event reminders re-sync", resyncRemindersOnce);
   await run("duplicate showings", dedupeShowingsOnce);
   const sent = await run("scheduled texts", sendDueTexts), auto = await run("automatic steps", () => sendDueAutoTasks());

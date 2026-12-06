@@ -8,6 +8,7 @@ import { AlarmCenter } from "@/components/AlarmCenter";
 import { CallCenter } from "@/components/CallCenter";
 import { GmailSync } from "@/components/GmailSync";
 import { SoundPrefsInit } from "@/components/SoundPrefsInit";
+import ErrorReportFlush from "@/components/ErrorReportFlush";
 import { loadAlertPrefs, loadSoundPrefs } from "@/server/sounds";
 import { isConnected } from "@/server/integrations";
 import { NAV_KEY, navOrder } from "@/lib/nav";
@@ -33,6 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <CallCenter />
       <GmailSync />
       <SoundPrefsInit prefs={sounds} alerts={alerts} />
+      <ErrorReportFlush />
     </>
   );
 }

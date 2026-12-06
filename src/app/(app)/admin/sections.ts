@@ -8,6 +8,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   { name: "Team", icon: "👥", blurb: "Who can sign in and what they can do.", items: [
     { label: "Users & permissions", href: "/admin/users", desc: "Invite people, set roles, choose what each role can do" },
     { label: "Activity", href: "/admin/activity", desc: "What everyone changed, by day", need: "owner" },
+    { label: "Problems", href: "/admin/problems", desc: "Error screens people saw and why they happened", need: "owner" },
     { label: "Trash", href: "/admin/trash", desc: "Restore deleted people, deals and tasks", need: "trash" },
   ] },
   // Features (owner request 2026-11-23): everything HQ does by itself, in one place.

@@ -1045,3 +1045,27 @@ model SaleMoney {
   referralPct    Float   @default(0) // referral fee paid out of the gross, 25 = 25% (owner 2026-12-02)
   commissionPaid Boolean @default(false)
 }
+
+// Admin → Problems (owner request 2026-12-06): error screens people hit ("page"), errors on the server ("server") and
+// server starts ("start"), so HQ can explain why a page failed. Short, scrubbed text only; kept 30 days.
+model ErrorReport {
+  id           String   @id @default(cuid())
+  createdAt    DateTime @default(now())
+  kind         String
+  userId       String?
+  page         String?
+  name         String?
+  message      String?
+  digest       String?
+  online       Boolean?
+  autoReloaded Boolean  @default(false)
+  device       String?
+  deploy       String?
+  prevDeploy   String?
+  downSec      Int?
+  lastMemoryMb Int?
+  memoryMb     Int?
+
+  @@index([createdAt])
+  @@index([digest])
+}
