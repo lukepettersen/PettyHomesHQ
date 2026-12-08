@@ -240,6 +240,7 @@ function SaleEditor({ sale, today, onDone }: { sale: SaleView | null; today: str
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<{ id: string; name: string; detail: string }[]>([]);
   const [pending, start] = useTransition();
+  const [typing, setTyping] = useState<Partial<Record<string, string>>>({});
   useEffect(() => { if (q.trim().length < 2) return; const t = setTimeout(() => { void findPeopleAction(q).then((r) => r.ok && setHits(r.data!)); }, 200); return () => clearTimeout(t); }, [q]);
   const set = (p: Partial<Draft>) => setD({ ...d, ...p });
   // Gross = price × commission %; net = gross × split %, as in the master file (both can still be typed over).
@@ -254,7 +255,11 @@ function SaleEditor({ sale, today, onDone }: { sale: SaleView | null; today: str
   const remove = () => start(async () => { const r = await deleteSaleAction(sale!.id); if (!r.ok) { setError(r.error); return; } onDone(); router.refresh(); });
   const box = "input mt-1 w-full";
   const numBox = (k: "price" | "listPrice" | "contributions" | "commissionPct" | "gross" | "fees" | "net" | "splitPct" | "referralPct", label: string, calc = false) => (
-    <label className="label">{label}<input className={box} inputMode="decimal" value={String(d[k])} onChange={(e) => { const v = Number(e.target.value.replace(/[$,%\s]/g, "")) || 0; if (calc) recalc({ [k]: v }); else set({ [k]: v }); }} /></label>
+    <label className="label">{label}<input className={box} inputMode="decimal" value={typing[k] ?? String(d[k])}
+      // What's typed is kept as typed while in the box, so "2." and ".5" on the way to "2.75" aren't wiped (owner report 2026-12-08).
+      onChange={(e) => { const raw = e.target.value; setTyping((t) => ({ ...t, [k]: raw })); const v = Number(raw.replace(/[$,%\s]/g, "")) || 0; if (calc) recalc({ [k]: v }); else set({ [k]: v }); }}
+      onFocus={(e) => e.target.select()}
+      onBlur={() => setTyping((t) => { const n = { ...t }; delete n[k]; return n; })} /></label>
   );
   return (
     <section className="card mt-3 p-4" aria-label={sale ? "Edit sale" : "Add a sale"}>
