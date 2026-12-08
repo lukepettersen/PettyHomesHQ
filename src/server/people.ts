@@ -83,7 +83,7 @@ export async function loadPeopleRows(): Promise<PersonRow[]> {
       hasUpcomingTask: p._count.tasks > 0,
       upcomingTaskFor: [...(taskFor.get(p.id) ?? [])],
       lastCallAt: lastBy.get(`${p.id}:call`) ?? null, lastTextAt: p.lastTextAt ?? lastBy.get(`${p.id}:text`) ?? null, touchAfter: p.touchAfter, lastEmailAt: lastBy.get(`${p.id}:email`) ?? null,
-      createdAt: p.createdAt, hasEmail: p.emails.length > 0, hasPhone: p.phones.length > 0,
+      createdAt: p.createdAt, hasEmail: p.emails.length > 0, hasPhone: p.phones.length > 0, hasAddress: !!p.address?.trim() || p.addresses.some((a) => a.value.trim()),
       birthdays: p.dates.filter((d) => d.kind === "birthday").map((d) => mmdd(d.date)),
       homeiversary: (() => { const h = p.dates.find((d) => d.kind === "homeiversary"); return h ? mmdd(h.date) : null; })(),
       pipeline: p.files.map(where).filter((x): x is string => !!x),

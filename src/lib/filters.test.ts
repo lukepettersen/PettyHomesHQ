@@ -53,6 +53,9 @@ describe("smart list filters", () => {
     expect(matchesAll(p, [{ field: "birthday", op: "within", value: "14" }], now)).toBe(true);
     expect(matchesAll(p, [{ field: "birthday", op: "within", value: "3" }], now)).toBe(false);
     expect(matchesAll(p, [{ field: "hasPhone", op: "is", value: "no" }], now)).toBe(true);
+    expect(matchesAll({ ...p, hasAddress: true }, [{ field: "hasAddress", op: "is", value: "yes" }], now)).toBe(true);
+    expect(matchesAll({ ...p, hasAddress: false }, [{ field: "hasAddress", op: "is", value: "yes" }], now)).toBe(false);
+    expect(matchesAll(p, [{ field: "hasAddress", op: "is", value: "no" }], now)).toBe(true);
   });
 });
 

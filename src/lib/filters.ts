@@ -6,7 +6,7 @@ export type Filter = { field: FilterField; op: string; value: string };
 export type FilterField =
   | "stage" | "type" | "tag" | "source" | "assigned" | "followUp"
   | "lastContact" | "lastCall" | "lastText" | "lastEmail" | "created"
-  | "birthday" | "homeiversary" | "hasEmail" | "hasPhone" | "dueForTouch" | "upcomingTask" | "upcomingTaskFor" | "pipeline";
+  | "birthday" | "homeiversary" | "hasEmail" | "hasPhone" | "hasAddress" | "dueForTouch" | "upcomingTask" | "upcomingTaskFor" | "pipeline";
 
 export type PersonFacts = {
   stage: string | null;
@@ -26,6 +26,7 @@ export type PersonFacts = {
   upcomingTaskFor?: string[];
   hasEmail?: boolean;
   hasPhone?: boolean;
+  hasAddress?: boolean;
   birthdays?: string[]; // "MM-DD"
   homeiversary?: string | null; // "MM-DD"
   /** Where their open deals sit (owner request 2026-10-29): "buyer:<stage>", "listing:<stage>", "uc:<Under Contract column>". */
@@ -43,7 +44,7 @@ export function pipelineLabel(v: string): string {
 export const FIELD_LABELS: Record<FilterField, string> = {
   stage: "Stage", pipeline: "Pipeline status", type: "Type", tag: "Tags", source: "Source", assigned: "Assigned to", followUp: "Follow-up",
   lastContact: "Last contact (any)", lastCall: "Last call", lastText: "Last text", lastEmail: "Last email", created: "Added to HQ",
-  birthday: "Birthday", homeiversary: "Homeiversary", hasEmail: "Has an email", hasPhone: "Has a phone",
+  birthday: "Birthday", homeiversary: "Homeiversary", hasEmail: "Has an email", hasPhone: "Has a phone", hasAddress: "Has an address",
   dueForTouch: "Due for a touch", upcomingTask: "Has an upcoming task", upcomingTaskFor: "Upcoming task assigned to",
 };
 
@@ -58,7 +59,7 @@ export const FIELD_OPS: Record<FilterField, [string, string][]> = {
   lastContact: DAYS_OPS, lastCall: DAYS_OPS, lastText: DAYS_OPS, lastEmail: DAYS_OPS,
   created: [["lessThan", "less than"], ["moreThan", "more than"]],
   birthday: [["within", "in the next"]], homeiversary: [["within", "in the next"]],
-  hasEmail: [["is", "is"]], hasPhone: [["is", "is"]], dueForTouch: [["is", "is"]], upcomingTask: [["is", "is"]],
+  hasEmail: [["is", "is"]], hasPhone: [["is", "is"]], hasAddress: [["is", "is"]], dueForTouch: [["is", "is"]], upcomingTask: [["is", "is"]],
   pipeline: [["isAny", "is any of"], ["isNot", "is none of"]],
   // "Has no upcoming task for Luke" (owner request 2026-11-24: Alyssa's tasks shouldn't count).
   upcomingTaskFor: [["hasNone", "has none for"], ["hasAny", "has one for"]],
@@ -128,6 +129,7 @@ export function matches(p: PersonFacts, f: Filter, now = new Date()): boolean {
     case "homeiversary": return !!p.homeiversary && daysUntil(p.homeiversary, now) <= (Number(f.value) || 0);
     case "hasEmail": return !!p.hasEmail === yes;
     case "hasPhone": return !!p.hasPhone === yes;
+    case "hasAddress": return !!p.hasAddress === yes;
     case "dueForTouch": return isDueForTouch(p, now) === yes;
     case "upcomingTask": return p.hasUpcomingTask === yes;
     case "upcomingTaskFor": {
@@ -159,7 +161,7 @@ export function describeFilter(f: Filter): string {
   if (f.field === "followUp") return valuesOf(f).map((v) => (v === "none" ? "No follow-up set" : `Follow-up every ${v} days`)).join(" or ");
   if (f.field === "upcomingTaskFor") return f.op === "hasNone" ? `No upcoming task for ${list}` : `Has an upcoming task for ${list}`;
   if (f.field === "pipeline") return `${FIELD_LABELS.pipeline} ${op} ${valuesOf(f).map(pipelineLabel).join(", ")}`;
-  if (["dueForTouch", "upcomingTask", "hasEmail", "hasPhone"].includes(f.field)) return `${FIELD_LABELS[f.field]}: ${f.value === "yes" ? "yes" : "no"}`;
+  if (["dueForTouch", "upcomingTask", "hasEmail", "hasPhone", "hasAddress"].includes(f.field)) return `${FIELD_LABELS[f.field]}: ${f.value === "yes" ? "yes" : "no"}`;
   return `${FIELD_LABELS[f.field]} ${op} ${list}`;
 }
 
