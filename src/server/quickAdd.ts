@@ -32,7 +32,7 @@ export async function findOrCreateList(name: string) {
 }
 
 /** Parses quick-add words (dates, times, @name, re Name, #list) and saves the task. */
-export async function quickAdd(user: { id: string; name: string }, v: { text: string; view: string; assigneeId?: string | null }) {
+export async function quickAdd(user: { id: string; name: string }, v: { text: string; view: string; assigneeId?: string | null; due?: string | null }) {
   const today = isoFromDate(todayCentral());
   const p = parseQuickAdd(v.text, today);
   let title = p.title;
@@ -74,7 +74,8 @@ export async function quickAdd(user: { id: string; name: string }, v: { text: st
 
   const repeat: Repeat | null = p.repeat ?? (v.view === "recurring" ? "WEEKLY" : null);
   if (!title) throw new UserError("Add a few words for the task.");
-  const due = p.due ?? today;
+  // A date picked from the calendar button wins over one typed in the words (owner request 2026-12-08).
+  const due = v.due ?? p.due ?? today;
   const t = await db.task.create({
     data: { title, dueDate: dateFromIso(due), dueTime: p.time ?? null, repeat, priority: p.priority ?? 0, listId, personId, assigneeId, createdById: user.id },
   });

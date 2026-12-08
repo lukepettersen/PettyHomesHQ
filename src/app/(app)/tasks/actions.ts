@@ -31,7 +31,7 @@ function refresh(personId?: string | null) {
 }
 
 // ---------- Quick add ----------
-const quickSchema = z.object({ text: z.string().trim().min(1, "Type a task first").max(300), view: z.string().max(60).default("today"), assigneeId: z.string().max(40).nullish() });
+const quickSchema = z.object({ text: z.string().trim().min(1, "Type a task first").max(300), view: z.string().max(60).default("today"), assigneeId: z.string().max(40).nullish(), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish() });
 
 export async function quickAddTask(input: z.input<typeof quickSchema>) {
   return guarded(null, async (user) => quickAdd(user, quickSchema.parse(input)));

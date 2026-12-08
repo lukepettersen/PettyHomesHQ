@@ -53,6 +53,7 @@ export function TasksApp(p: Props) {
   const [touched, setTouched] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [qa, setQa] = useState("");
+  const [qaDue, setQaDue] = useState(""); // date picked with the calendar button
   const [newList, setNewList] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelList, setConfirmDelList] = useState(false);
@@ -161,9 +162,9 @@ export function TasksApp(p: Props) {
     const text = qa.trim();
     if (!text) return;
     start(async () => {
-      const r = await quickAddTask({ text, view, assigneeId: viewing?.id ?? null });
+      const r = await quickAddTask({ text, view, assigneeId: viewing?.id ?? null, due: qaDue || null });
       if (!r.ok) { setToast(r.error); return; }
-      setQa(""); setToast(r.data!.message); refresh();
+      setQa(""); setQaDue(""); setToast(r.data!.message); refresh();
     });
   };
 
@@ -255,7 +256,7 @@ export function TasksApp(p: Props) {
 
   const parsed = qa.trim() ? parseQuickAdd(qa, p.today) : null;
   const chips = parsed ? [
-    parsed.due && longIso(parsed.due), parsed.time && formatTime(parsed.time), parsed.personWord && `Person: ${parsed.personWord}`,
+    qaDue ? longIso(qaDue) : parsed.due && longIso(parsed.due), parsed.time && formatTime(parsed.time), parsed.personWord && `Person: ${parsed.personWord}`,
     parsed.assignee ? `Assignee: @${parsed.assignee}` : viewing && `For ${viewing.name.split(/\s+/)[0]}`, parsed.list && `List: ${parsed.list}`, parsed.priority && `${PRIORITIES[parsed.priority]} priority`,
     parsed.repeat && `↻ ${repeatLabel(parsed.repeat)}`,
   ].filter(Boolean) as string[] : [];
@@ -388,6 +389,15 @@ export function TasksApp(p: Props) {
             <form onSubmit={submitQuick} autoComplete="off" className="flex items-center gap-2">
               <input aria-label="Quick add task" className="min-w-0 flex-1 bg-transparent py-2 outline-none" placeholder={PLACEHOLDER[view] ?? 'Add a task, e.g. "call lender re Ortiz Fri 9am" or "rent check every month"'}
                 value={qa} onChange={(e) => setQa(e.target.value)} />
+              {/* Calendar button (owner request 2026-12-08): pick the due date instead of typing one. */}
+              <label className={`relative flex flex-none cursor-pointer items-center gap-1 rounded-lg px-2 py-1.5 text-sm hover:bg-misty ${qaDue ? "font-semibold text-accent" : "muted"}`} title="Pick a due date">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+                {qaDue && <span className="whitespace-nowrap">{longIso(qaDue)}</span>}
+                <input type="date" aria-label="Due date" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={qaDue} min={p.today}
+                  onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* older browsers open it on click anyway */ } }}
+                  onChange={(e) => setQaDue(e.target.value)} />
+              </label>
+              {qaDue && <button type="button" className="flex-none px-1 text-sm muted hover:text-charcoal" aria-label="Clear the picked date" onClick={() => setQaDue("")}>×</button>}
               <button type="submit" className="btn btn-primary" disabled={pending || !qa.trim()}>Add</button>
             </form>
             {chips.length > 0 && <div className="flex flex-wrap gap-1.5 pb-2">{chips.map((c) => <span key={c} className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{c}</span>)}</div>}
