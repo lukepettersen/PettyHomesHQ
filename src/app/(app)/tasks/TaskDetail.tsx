@@ -2,17 +2,17 @@
 
 import { useState, useTransition } from "react";
 import type { ListRow, TaskRow, TeamMember } from "@/server/tasks";
-import { REPEATS, type Subtask } from "@/lib/tasks";
+import { canUnlink, REPEATS, type Subtask } from "@/lib/tasks";
 import { deleteTask, updateTask } from "./actions";
 import { CheckButton, PersonLink } from "./parts";
 import { DraftModal } from "./DraftModal";
 import { TimeSelect } from "@/components/TimeSelect";
 
-type Draft = { title: string; notes: string; due: string; time: string; repeat: string; priority: number; listId: string; assigneeId: string; subtasks: Subtask[] };
+type Draft = { title: string; notes: string; due: string; time: string; repeat: string; priority: number; listId: string; assigneeId: string; subtasks: Subtask[]; unlink: boolean };
 
 const draftOf = (t: TaskRow): Draft => ({
   title: t.title, notes: t.notes, due: t.due ?? "", time: t.time ?? "", repeat: t.repeat ?? "", priority: t.priority,
-  listId: t.listId ?? "", assigneeId: t.assigneeId ?? "", subtasks: t.subtasks.map((s) => ({ ...s })),
+  listId: t.listId ?? "", assigneeId: t.assigneeId ?? "", subtasks: t.subtasks.map((s) => ({ ...s })), unlink: false,
 });
 
 /** Slides over the board. Edits are held until Save changes (SPEC.md §5 save rule). */
@@ -43,7 +43,7 @@ export function TaskDetail({ task, lists, team, onClose, onToggle, onDirty, onSa
     setError("");
     const r = await updateTask({
       id: task.id, title: d.title, notes: d.notes, due: d.due || null, time: d.time, repeat: (d.repeat || null) as never,
-      priority: d.priority, listId: d.listId || null, assigneeId: d.assigneeId || null, subtasks: d.subtasks,
+      priority: d.priority, listId: d.listId || null, assigneeId: d.assigneeId || null, subtasks: d.subtasks, unlinkPerson: d.unlink || undefined,
     });
     if (!r.ok) { setError(r.error); return; }
     setOrig(d); onDirty(false); onSaved(r.data?.id ?? task.id); notify("Saved.");
@@ -111,7 +111,16 @@ export function TaskDetail({ task, lists, team, onClose, onToggle, onDirty, onSa
           {team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
         <span className="text-xs font-semibold muted">Linked to</span>
-        <span>{task.personId && task.personName ? <PersonLink id={task.personId} name={task.personName} /> : <span className="muted">Nothing (general task)</span>}</span>
+        <span className="flex flex-wrap items-center gap-x-2">
+          {d.unlink ? (
+            <><span className="muted">Nothing (general task) after you save</span><button type="button" className="link text-xs" onClick={() => set({ unlink: false })}>Undo</button></>
+          ) : task.personId && task.personName ? (
+            <>
+              <PersonLink id={task.personId} name={task.personName} />
+              {canUnlink(task) && <button type="button" className="link text-xs" title="Take this task off the contact; it becomes a general task" onClick={() => set({ unlink: true })}>Unlink</button>}
+            </>
+          ) : <span className="muted">Nothing (general task)</span>}
+        </span>
       </div>
 
       {d.subtasks.length > 0 && (

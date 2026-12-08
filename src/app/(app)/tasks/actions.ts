@@ -11,7 +11,7 @@ import { loadDateTasks, loadTeam } from "@/server/tasks";
 import { isDueForTouch } from "@/lib/filters";
 import { advanceAfterDone, applyTemplate, contractAnchors, factsOf, loadTemplates, moveFile } from "@/server/automation";
 import { dateFromIso, isoFromDate, todayCentral } from "@/lib/normalize";
-import { categoryOf, longIso, nextDue, parseQuickAdd, parseTime, stripPersonWord, workdays, type Repeat } from "@/lib/tasks";
+import { canUnlink, categoryOf, longIso, nextDue, parseQuickAdd, parseTime, stripPersonWord, workdays, type Repeat } from "@/lib/tasks";
 
 const id = z.string().trim().min(1).max(200);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
@@ -147,6 +147,7 @@ const updateSchema = z.object({
   listId: id.nullable(),
   assigneeId: id.nullable(),
   subtasks: z.array(z.object({ title: z.string().trim().min(1).max(200), done: z.boolean() })).max(50),
+  unlinkPerson: z.boolean().optional(), // "Linked to → Unlink" (owner request 2026-12-08): becomes a general task
 });
 
 export async function updateTask(input: z.input<typeof updateSchema>) {
@@ -160,14 +161,17 @@ export async function updateTask(input: z.input<typeof updateSchema>) {
     const due = v.due ? dateFromIso(v.due) : null;
     const dateChanged = (before.dueDate?.getTime() ?? 0) !== (due?.getTime() ?? 0);
     const detach = dateChanged && !!before.anchor ? { anchor: null, offsetDays: null, offsetMinutes: null } : {};
+    if (v.unlinkPerson && !canUnlink(before)) throw new UserError("This task belongs to its contact's deal or dates, so it can't be unlinked.");
+    const unlink = v.unlinkPerson ? { personId: null } : {};
     const t = await db.task.update({
       where: { id: before.id },
-      data: { title: v.title, notes: v.notes, dueDate: due, dueTime: v.time, repeat: v.repeat, priority: v.priority, listId: v.listId, assigneeId: v.assigneeId, subtasks: v.subtasks, ...detach },
+      data: { title: v.title, notes: v.notes, dueDate: due, dueTime: v.time, repeat: v.repeat, priority: v.priority, listId: v.listId, assigneeId: v.assigneeId, subtasks: v.subtasks, ...detach, ...unlink },
     });
-    const changed = [before.title !== t.title && "title", (before.dueDate?.getTime() ?? 0) !== (t.dueDate?.getTime() ?? 0) && "due date", before.assigneeId !== t.assigneeId && "assignee", before.listId !== t.listId && "list", before.repeat !== t.repeat && "repeat"].filter(Boolean);
+    const changed = [before.title !== t.title && "title", (before.dueDate?.getTime() ?? 0) !== (t.dueDate?.getTime() ?? 0) && "due date", before.assigneeId !== t.assigneeId && "assignee", before.listId !== t.listId && "list", before.repeat !== t.repeat && "repeat", before.personId !== t.personId && "unlinked from its contact"].filter(Boolean);
     await logActivity(user.id, "update", "task", t.id, `Updated "${t.title}"${changed.length ? ` (${changed.join(", ")})` : ""}`);
     if (t.assigneeId && before.assigneeId !== t.assigneeId && t.assigneeId !== user.id) await notifyAssigned(user, t.id);
     refresh(t.personId);
+    if (before.personId !== t.personId) refresh(before.personId);
     return { id: t.id };
   });
 }

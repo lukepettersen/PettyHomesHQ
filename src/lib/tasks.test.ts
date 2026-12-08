@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { birthdayName, checklistOrder, categoryOf, dueLabel, formatTime, importantDateTasks, nextDue, parseQuickAdd, parseTime, stripPersonWord, pickPerson, titleCase, isCardTask } from "./tasks";
+import { canUnlink } from "./tasks";
 
 const TODAY = "2026-10-13"; // a Tuesday
 
@@ -165,5 +166,16 @@ describe("cards vs texts on Important dates (owner 2026-12-02)", () => {
     expect(isCardTask({ kind: "task", title: "Send Birthday Card · Amanda" })).toBe(true);
     expect(isCardTask({ kind: "task", title: "Text Happy Homeiversary" })).toBe(false);
     expect(isCardTask({ kind: "text", title: "Happy birthday" })).toBe(false);
+  });
+});
+
+describe("canUnlink", () => {
+  const t = { id: "t1", personId: "p1", fileId: null, sourceKey: null };
+  it("plain tasks with a contact can be unlinked", () => expect(canUnlink(t)).toBe(true));
+  it("deal steps, Important dates and tasks with no contact can't", () => {
+    expect(canUnlink({ ...t, fileId: "f1" })).toBe(false);
+    expect(canUnlink({ ...t, sourceKey: "date:x:y:2026" })).toBe(false);
+    expect(canUnlink({ ...t, id: "date:x:y:2026" })).toBe(false);
+    expect(canUnlink({ ...t, personId: null })).toBe(false);
   });
 });

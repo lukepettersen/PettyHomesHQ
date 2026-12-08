@@ -246,3 +246,7 @@ export function checklistOrder<T extends { done: boolean; due: string | null; ph
   return phases.sort((a, b) => (a.next === null) !== (b.next === null) ? (a.next === null ? 1 : -1) : a.next !== b.next ? (a.next! < b.next! ? -1 : 1) : a.i - b.i)
     .map(({ phase, items }) => ({ phase, items }));
 }
+
+/** Only a plain task can lose its contact: deal checklist steps and Important dates tasks belong to theirs. */
+export const canUnlink = (t: { personId: string | null; fileId: string | null; sourceKey: string | null; id: string }) =>
+  !!t.personId && !t.fileId && !t.sourceKey && !t.id.startsWith("date:");

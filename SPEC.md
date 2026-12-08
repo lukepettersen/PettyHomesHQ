@@ -936,7 +936,7 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
 - Contact names on task rows and Due for a touch highlight on hover and open the contact (owner request 2026-10-15); clicking elsewhere on a task opens its details.
 - Assignee filter: Everyone / Me / each team member; the choice is remembered on each device (owner request 2026-10-15).
 - Task details: title, due date (steps timed from a date like "Closing + 1 day" can be given their own date; then they stay put instead of moving with that date; owner request 2026-10-21), time (12-hour, 15-minute steps; the Create task pop-up has the same picker), repeat (daily, weekly, every other week, monthly, quarterly, yearly; quick add understands "every other week", "biweekly", "quarterly" and "every quarter"; quarterly added 2026-11-01),
-  list, assignee, linked person, checklist source and timing, notes (behind "+ Add notes"
+  list, assignee, linked person (**Unlink** beside it takes a plain task off its contact on Save, so it moves to Misc; deal checklist steps and Important dates tasks stay linked; owner request 2026-12-08), checklist source and timing, notes (behind "+ Add notes"
   until used), delete. Save changes / Cancel. No priority or subtasks (owner decision
   2026-10-14; subtasks already on a task still show so nothing is lost).
 - Deleting a task (two-step) moves it to Trash; an Admin can restore it within 30 days.
