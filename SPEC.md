@@ -704,6 +704,7 @@ scrolls with it until its last card is on screen, then stays put while the middl
   new price. Steps for unchecked boxes are left out; the steps tell her where to find the rest (search the listing
   for the MLS number; the listing contract date is on the signed listing contract). Cancellation asks for the
   off-market date and why; Cancel & relist for the off-market date, new price and new listing dates.
+- **Counteroffer** *(owner request 2026-12-08)*: the Minnesota Realtors Addendum to Purchase Agreement: Counteroffer. Asks the purchase agreement date, then "What's changing?" boxes matching the form (Purchase price, Earnest money, Cash %, Mortgage financing %, Closing date, FHA/lender repairs, Seller-paid closing costs, Seller contribution to buyer's broker, Other) and only the checked values; steps for unchecked boxes are left out. At least one box must be checked.
 - **Admin → Paperwork steps** (Deals; "Edit task templates" permission): edit each form's steps (fill-ins like
   {address}, {newPrice}, {lcDate}, {client}, {notes}; Change form steps can be "Only for" one box), reorder, remove,
   "Use the starting steps". **+ Add a form** adds your own (a name and steps; it asks for the property address and

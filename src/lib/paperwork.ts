@@ -14,6 +14,12 @@ export const CHANGE_OPTIONS: PaperOption[] = [
   { key: "price", label: "Price change" }, { key: "expiration", label: "Expiration date change" }, { key: "temp", label: "Temp. not available for showing" },
   { key: "active", label: "Back to Active" }, { key: "cancelled", label: "Cancelled" }, { key: "other", label: "Something else" },
 ];
+/** The boxes on the Minnesota Realtors "Addendum to Purchase Agreement: Counteroffer" (owner request 2026-12-08). */
+export const COUNTER_OPTIONS: PaperOption[] = [
+  { key: "price", label: "Purchase price" }, { key: "earnest", label: "Earnest money" }, { key: "cash", label: "Cash %" },
+  { key: "mortgage", label: "Mortgage financing %" }, { key: "closing", label: "Closing date" }, { key: "repairs", label: "FHA/lender repairs" },
+  { key: "closingCosts", label: "Seller-paid closing costs" }, { key: "brokerComp", label: "Seller contribution to buyer's broker" }, { key: "other", label: "Other" },
+];
 export const PAPER_TYPES: PaperType[] = [
   // Buyer rep (owner request 2026-11-11): the term and what they'll pay; no property yet.
   { key: "buyerRep", label: "Buyer rep", fields: [{ key: "start", label: "Starts", type: "date" }, { key: "end", label: "Expires", type: "date" }, { key: "comp", label: "Compensation", type: "text", hint: "e.g. 2.7%" }, { key: "area", label: "Area or price range", type: "text" }] },
@@ -21,6 +27,18 @@ export const PAPER_TYPES: PaperType[] = [
   { key: "touring", label: "Touring agreement", fields: [{ key: "homes", label: "Homes they'll tour", type: "long", hint: "Addresses, or \"any\"" }, { key: "start", label: "Starts", type: "date" }, { key: "end", label: "Expires", type: "date" }, { key: "comp", label: "Compensation", type: "text", hint: "e.g. 2.7%" }] },
   { key: "listing", label: "Listing contract", fields: [address, { key: "price", label: "List price", type: "money" }, { key: "start", label: "Listing starts", type: "date" }, { key: "end", label: "Listing expires", type: "date" }] },
   { key: "amendment", label: "Amendment", fields: [address, { key: "changes", label: "What's changing", type: "long" }] },
+  { key: "counter", label: "Counteroffer", options: COUNTER_OPTIONS, fields: [
+    address, { key: "paDate", label: "Purchase agreement dated", type: "date" },
+    { key: "price", label: "Purchase price", type: "money", when: ["price"] },
+    { key: "earnest", label: "Earnest money total", type: "money", when: ["earnest"] },
+    { key: "cash", label: "Cash", type: "text", when: ["cash"], hint: "% of the sale price, e.g. 20%" },
+    { key: "mortgage", label: "Mortgage financing", type: "text", when: ["mortgage"], hint: "% of the sale price, e.g. 80%" },
+    { key: "closing", label: "Closing date", type: "date", when: ["closing"] },
+    { key: "repairs", label: "Seller does FHA/lender repairs up to", type: "money", when: ["repairs"] },
+    { key: "closingCosts", label: "Seller pays buyer's closing costs up to", type: "text", when: ["closingCosts"], hint: "$ or %, e.g. $5,000 or 3%" },
+    { key: "brokerComp", label: "Seller contribution to buyer's broker", type: "text", when: ["brokerComp"], hint: "$ or %, e.g. 2.5%" },
+    { key: "changes", label: "Other terms", type: "long", when: ["other"] },
+  ] },
   { key: "change", label: "Change form", options: CHANGE_OPTIONS, fields: [
     address, { key: "newPrice", label: "New list price", type: "money", when: ["price"] },
     { key: "newExpires", label: "New expiration date", type: "date", when: ["expiration"] },
@@ -63,6 +81,20 @@ export const DEFAULT_STEPS: PaperSteps = {
   ],
   listing: [st("In ClickContracts, open a new listing contract for {client}."), st("Sellers' legal names: {legal}."), st("Property {address}, list price {price}."), st("Listing starts {start} and expires {end}."), st("Send it for signatures.")],
   amendment: [st("In ClickContracts, open an amendment to the purchase agreement for {address}."), st("Write in the changes: {changes}"), st("Send it for signatures.")],
+  counter: [
+    st("In ClickContracts, open the Addendum to Purchase Agreement: Counteroffer for {address}."),
+    st("Fill in the purchase agreement date ({paDate}; it's on the offer) and the property address."),
+    st("Check Purchase price: {price}.", "price"),
+    st("Check Earnest money: a total of {earnest}.", "earnest"),
+    st("Check Cash: {cash} of the sale price, which includes the earnest money.", "cash"),
+    st("Check Mortgage financing: {mortgage} of the sale price.", "mortgage"),
+    st("Check Closing date: {closing}.", "closing"),
+    st("Check Seller agrees to complete all FHA/Lender required repairs, not to exceed {repairs}.", "repairs"),
+    st("Check Seller shall pay Buyer's closing costs, prepaids, insurance and…, not to exceed {closingCosts}.", "closingCosts"),
+    st("Check Seller contribution to Buyer's Broker's Compensation: {brokerComp}.", "brokerComp"),
+    st("Check OTHER and write: {changes}", "other"),
+    st("Send it to {client} for signatures. Remember it only counts once signed and delivered."),
+  ],
   change: [
     CHANGE_FORM, TOP,
     st("Check Price Change and enter the New List Price: {newPrice}.", "price"),
@@ -146,7 +178,7 @@ export function paperProblem(r: PaperRequest, custom: PaperType[] = []): string 
   if (r.type === "other" && !r.values.form?.trim()) return "Say which form.";
   const t = paperType(r.type, custom)!;
   if (t.fields.some((f) => f.key === "address") && !r.values.address?.trim() && !r.notes) return "Add the property address or a note.";
-  if (r.type === "change" && !checksOf(r.values).length) return "Check what's changing.";
+  if ((r.type === "change" || r.type === "counter") && !checksOf(r.values).length) return "Check what's changing.";
   return null;
 }
 

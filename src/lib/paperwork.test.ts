@@ -3,7 +3,7 @@ import { cleanConfig, DEFAULT_STEPS, PAPER_TYPES, paperDetails, paperProblem, pa
 
 describe("paperwork requests", () => {
   it("has the owner's forms", () => {
-    expect(PAPER_TYPES.map((t) => t.label)).toEqual(["Buyer rep", "Touring agreement", "Listing contract", "Amendment", "Change form", "Cancellation", "Cancel & relist", "Other"]);
+    expect(PAPER_TYPES.map((t) => t.label)).toEqual(["Buyer rep", "Touring agreement", "Listing contract", "Amendment", "Counteroffer", "Change form", "Cancellation", "Cancel & relist", "Other"]);
   });
   it("titles, details and the text read cleanly", () => {
     const r = paperSchema.parse({ type: "listing", values: { address: "12 Elm St, Austin, MN", price: "350000", start: "2026-11-10", end: "", junk: "x" }, notes: "Lockbox on back door" });
@@ -57,5 +57,24 @@ describe("paperwork requests", () => {
     const r = paperSchema.parse({ type: "buyerRep", values: {} });
     expect(paperSteps(r, "Sarah and Jake Ehresmann", DEFAULT_STEPS, [], "Sarah Ann Ehresmann, Jacob Lee Ehresmann")[1]).toBe("Fill in the buyers' legal names (Sarah Ann Ehresmann, Jacob Lee Ehresmann) and contact info from their HQ page.");
     expect(paperSteps(r, "Sarah and Jake Ehresmann", DEFAULT_STEPS)[1]).toContain("not in HQ yet");
+  });
+});
+
+describe("counteroffer", () => {
+  const r = { type: "counter", values: { address: "2030 Ridge Dr #32", paDate: "2026-12-07", checks: "price,closingCosts", price: "155000", closingCosts: "3%", closing: "2027-01-30" }, notes: "" };
+  it("needs a box checked", () => {
+    expect(paperProblem({ ...r, values: { address: "x" } })).toBe("Check what's changing.");
+    expect(paperProblem(r)).toBeNull();
+  });
+  it("lists only the checked terms and their steps", () => {
+    const d = paperDetails(r);
+    expect(d).toContain("Changing: Purchase price, Seller-paid closing costs");
+    expect(d).toContain("Purchase price: $155,000");
+    expect(d).not.toContain("Closing date");
+    const steps = paperSteps(r, "Elder", DEFAULT_STEPS);
+    expect(steps.some((s) => s.includes("Purchase price: $155,000"))).toBe(true);
+    expect(steps.some((s) => s.includes("not to exceed 3%"))).toBe(true);
+    expect(steps.some((s) => s.includes("Closing date"))).toBe(false);
+    expect(steps[1]).toContain("12/7/2026");
   });
 });
