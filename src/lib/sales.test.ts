@@ -172,3 +172,11 @@ describe("Future projections (owner's master file, 2026-12-02)", () => {
     expect(r[2]).toMatchObject({ label: "6 month", volume: 400000, income: 8000 });
   });
 });
+
+describe("referralPctOf", () => {
+  it("reads the contract's Referral % answer", async () => {
+    const { referralPctOf } = await import("./sales");
+    expect(referralPctOf({ referral: "Yes", referralPct: "25%" })).toBe(25);
+    expect(referralPctOf({ referral: "No" })).toBe(0);
+  });
+});

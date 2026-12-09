@@ -6,7 +6,7 @@ import { logActivity } from "@/server/activity";
 import { UserError } from "@/server/safe";
 import { dateFromIso, formatPhone, isoFromDate, todayCentral } from "@/lib/normalize";
 import {
-  clientNameOf, commissionPctOf, contactNameFor, importKeyOf, streetOf, lenderLabel, matchSale, moneyFor, readSalesCsv, sourceLabel,
+  clientNameOf, commissionPctOf, contactNameFor, importKeyOf, streetOf, lenderLabel, matchSale, moneyFor, readSalesCsv, referralPctOf, sourceLabel,
   cleanDashboard, relayoutDashboard, cleanSaleColumns, type ImportRow, type MatchPerson, type StatSale,
 } from "@/lib/sales";
 
@@ -225,27 +225,29 @@ export async function syncSaleFromPa(paId: string): Promise<void> {
       source: had?.source || sourceLabel(pa.file.person.source?.name ?? ""), referredFrom: had?.referredFrom || (pa.file.person.referredBy ?? "") };
     const pct = commissionPctOf(pa.commission?.commission, pa.price);
     const listPrice = pa.side === "seller" ? pa.file.price ?? 0 : 0;
+    const refPct = referralPctOf(a);
     const sc = a.sc ?? "";
     const contributions = /%\s*$/.test(sc) ? Math.round((pa.price * Number(sc.replace(/[%\s]/g, ""))) / 100) : Number(sc.replace(/[$,\s]/g, "")) || 0;
     if (!had) {
       const split = await usualSplit();
-      const { gross, net } = moneyFor(pa.price, pct, split);
-      const s = await db.sale.create({ data: { ...data, money: { create: { price: pa.price, listPrice, contributions, commissionPct: pct, gross, net, splitPct: split, commissionPaid: false } } } });
+      const { gross, net } = moneyFor(pa.price, pct, split, refPct);
+      const s = await db.sale.create({ data: { ...data, money: { create: { price: pa.price, listPrice, contributions, commissionPct: pct, gross, net, splitPct: split, referralPct: refPct, commissionPaid: false } } } });
       await db.salePerson.create({ data: { saleId: s.id, personId: pa.file.personId } });
       return;
     }
     await db.sale.update({ where: { id: had.id }, data });
     // Price or commission % changed on the contract: gross and net follow (at the sale's split).
     const m = had.money;
-    if (!m) { await db.saleMoney.create({ data: { saleId: had.id, price: pa.price, listPrice, contributions, commissionPct: pct, ...moneyFor(pa.price, pct, await usualSplit()), splitPct: await usualSplit() } }); return; }
+    if (!m) { await db.saleMoney.create({ data: { saleId: had.id, price: pa.price, listPrice, contributions, commissionPct: pct, ...moneyFor(pa.price, pct, await usualSplit(), refPct), splitPct: await usualSplit(), referralPct: refPct } }); return; }
     // Every contract term follows on each save (owner 2026-12-02: seller contributions changed on the contract but
     // the sale kept $0, because only a price or commission change used to copy anything over).
     // A closed sale's money is the owner's (owner 2026-12-02: the catch-up re-copied a closed contract with no
     // commission and zeroed its net), so contract edits only change money while the sale is pending.
     if (had.status === "closed") { await db.salePerson.upsert({ where: { saleId_personId: { saleId: had.id, personId: pa.file.personId } }, update: {}, create: { saleId: had.id, personId: pa.file.personId } }); return; }
-    const upd: { price?: number; commissionPct?: number; gross?: number; net?: number; listPrice?: number; contributions?: number } = {};
+    const upd: { price?: number; commissionPct?: number; gross?: number; net?: number; listPrice?: number; contributions?: number; referralPct?: number } = {};
     const usePct = pa.commission?.commission ? pct : m.commissionPct; // no commission on the contract: keep the sale's
-    if (m.price !== pa.price || m.commissionPct !== usePct) Object.assign(upd, { price: pa.price, commissionPct: usePct }, moneyFor(pa.price, usePct, m.splitPct || (await usualSplit()), m.referralPct));
+    const useRef = refPct || m.referralPct; // no referral % on the contract: keep one typed on the Sales tab
+    if (m.price !== pa.price || m.commissionPct !== usePct || m.referralPct !== useRef) Object.assign(upd, { price: pa.price, commissionPct: usePct, referralPct: useRef }, moneyFor(pa.price, usePct, m.splitPct || (await usualSplit()), useRef));
     if (listPrice && listPrice !== m.listPrice) upd.listPrice = listPrice;
     if (contributions !== m.contributions) upd.contributions = contributions;
     if (Object.keys(upd).length) await db.saleMoney.update({ where: { saleId: had.id }, data: upd });

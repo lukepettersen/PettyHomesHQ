@@ -183,6 +183,8 @@ export function commissionPctOf(v: string | null | undefined, price: number): nu
   if (/^\$/.test(t)) { const d = num(t); return price ? Math.round((d / price) * 10000) / 100 : 0; }
   return num(t);
 }
+/** The contract's "Referral %" answer (asked only when Referral fee = Yes; owner 2026-12-09: it should reach the sale). */
+export const referralPctOf = (answers: Record<string, string>) => Math.min(100, num(answers.referralPct));
 /** LENDER as the master file writes it: N/A for sellers, CASH, else the lender's name. */
 export const lenderLabel = (side: string, financing: string, lender: string) => (side === "seller" ? "N/A" : /cash/i.test(financing) ? "CASH" : (lender.trim() || "OTHER").toUpperCase());
 /** SOURCE from the contact's source ("Zillow Preferred" → ZILLOW, "Sphere Referral" → SPHERE REFERRAL). */
