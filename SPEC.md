@@ -1293,6 +1293,12 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
   appointment time, Inspection Deadline at 11:59pm, Written Statement Deadline, Close Date HOLD)
   and keep the events already made. Contact Appointments cards follow the same settings. New and
   changed contracts use the settings right away; **Refresh calendar invites** updates the rest.
+  **Matching dates across the two forms** *(owner request 2026-12-09)*: in Admin → Deal questions → Purchase
+  agreement, every date question has a dropdown: **Its own date** or **Same as Buyer/Seller: <question>**. Matched
+  questions share one answer key, so Calendar invites lists the date once and one rule covers both sides (a seller
+  "Inspection appointment" added separately showed up twice). The built-in contract dates (Close date, Final
+  Acceptance, Inspection deadline, Written Statement, HOA doc rescission) are always matched and can't be changed.
+  Changing a question's match doesn't move answers already saved on past contracts.
 - **Sending email** *(built 2026-10-16)*: one Google connection (Admin → Integrations) covers
   Calendar and Gmail send. Timeline has an **Email** tab (To: the person's addresses as
   checkboxes, optional template with merge fields, Subject, Message, **Send email**, one click;

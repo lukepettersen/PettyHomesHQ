@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { SaveBar } from "@/components/SaveBar";
-import { AUTOMATION_KEYS, copySection, FIELD_TYPES, LOCKED_KEYS, PA_FIELD_TYPES, showIfChoices, type FieldType, type PaField, type PaSection, type Side } from "@/lib/pa";
+import { AUTOMATION_KEYS, copySection, FIELD_TYPES, KEY_DATES, LOCKED_KEYS, PA_FIELD_TYPES, showIfChoices, type FieldType, type PaField, type PaSection, type Side } from "@/lib/pa";
 import { saveForm } from "../../pipeline/paActions";
 
 const newKey = (label: string) => `q${label.replace(/[^A-Za-z0-9]/g, "").slice(0, 16)}${Math.random().toString(36).slice(2, 6)}`;
@@ -19,7 +19,7 @@ export function FormsClient({ forms }: { forms: Record<Side, PaSection[]> }) {
             className={`-mb-px border-b-[3px] px-3 py-2 ${side === s ? "border-coral font-semibold" : "border-transparent muted"}`}>{s === "buyer" ? "Buyer" : "Seller"}</button>
         ))}
       </div>
-      <FormEditor key={side} initial={forms[side]} locked={LOCKED_KEYS} automation={AUTOMATION_KEYS} stepLabels types={PA_FIELD_TYPES} copyFrom={side === "seller" ? { label: "Buyer", sections: forms.buyer } : undefined}
+      <FormEditor key={side} initial={forms[side]} dateTwins={{ label: side === "buyer" ? "Seller" : "Buyer", fields: dateFields(forms[side === "buyer" ? "seller" : "buyer"]) }} locked={LOCKED_KEYS} automation={AUTOMATION_KEYS} stepLabels types={PA_FIELD_TYPES} copyFrom={side === "seller" ? { label: "Buyer", sections: forms.buyer } : undefined}
         onSave={(sections) => saveForm({ side, sections })} />
     </>
   );
@@ -27,12 +27,18 @@ export function FormsClient({ forms }: { forms: Record<Side, PaSection[]> }) {
 
 type Section = PaSection & { statuses?: string[] };
 
+const DATE_TYPES: FieldType[] = ["date", "date-na", "datetime"];
+const dateFields = (secs: PaSection[]) => secs.flatMap((x) => x.fields).filter((f) => DATE_TYPES.includes(f.type)).map((f) => ({ key: f.key, label: f.label }));
+
 /** Shared by the purchase agreement and buyer/listing forms. With `statuses`, each section picks the statuses it shows at. */
-export function FormEditor({ initial, onSave, locked, automation, statuses, stepLabels, types = FIELD_TYPES, copyFrom }: {
+export function FormEditor({ initial, onSave, locked, automation, statuses, stepLabels, types = FIELD_TYPES, copyFrom, dateTwins }: {
   initial: Section[]; onSave: (sections: Section[]) => Promise<{ ok: true } | { ok: false; error: string }>;
   locked: string[]; automation: string[]; statuses?: { id: string; name: string }[]; stepLabels?: boolean; types?: [FieldType, string][];
   /** "Copy from Buyer" on the seller form (owner request 2026-10-29): replaces these questions with a copy to edit. */
   copyFrom?: { label: string; sections: Section[] };
+  /** The other side's date questions (owner request 2026-12-09): a date question here can be "the same date" as one there,
+   *  so Admin → Calendar invites lists it once and one invite covers both sides. */
+  dateTwins?: { label: string; fields: { key: string; label: string }[] };
 }) {
   const LOCKED_KEYS = locked, AUTOMATION_KEYS = automation;
   const router = useRouter();
@@ -108,6 +114,22 @@ export function FormEditor({ initial, onSave, locked, automation, statuses, step
                     <input aria-label={`Choices for ${f.label}`} className="input min-w-[160px] flex-1" defaultValue={(f.options ?? []).join(", ")} placeholder="Choices, separated by commas"
                       onBlur={(e) => patchField(i, fi, { options: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} />
                   )}
+                  {dateTwins && DATE_TYPES.includes(f.type) && !LOCKED_KEYS.includes(f.key) && (() => {
+                    // Only dates this form doesn't already ask (a key can be asked once per form).
+                    const here = new Set(secs.flatMap((x) => x.fields.map((y) => y.key)));
+                    const opts = dateTwins.fields.filter((t) => t.key === f.key || !here.has(t.key));
+                    const linked = opts.some((t) => t.key === f.key);
+                    // The contract's key dates (closing, deadlines…) drive the timeline, so their match can't change.
+                    const fixed = KEY_DATES.some(([k]) => k === f.key);
+                    return (
+                      <select aria-label={`Calendar date for ${f.label}`} className="input w-auto" disabled={fixed}
+                        title={fixed ? "A key contract date: always the same on both forms" : "Same date on both forms: listed once in Admin → Calendar invites, and one invite covers both sides"}
+                        value={linked ? f.key : ""} onChange={(e) => patchField(i, fi, { key: e.target.value || newKey(f.label) })}>
+                        <option value="">Its own date</option>
+                        {opts.map((t) => <option key={t.key} value={t.key}>Same as {dateTwins.label}: {t.label}</option>)}
+                      </select>
+                    );
+                  })()}
                   <input aria-label={`Hint for ${f.label}`} className="input w-36" placeholder="Hint" value={f.hint ?? ""} onChange={(e) => patchField(i, fi, { hint: e.target.value || undefined })} />
                   <select aria-label={`Show ${f.label} only if`} className="input w-auto" value={f.showIf ?? ""} onChange={(e) => patchField(i, fi, { showIf: e.target.value || undefined })}>
                     <option value="">Always</option>
