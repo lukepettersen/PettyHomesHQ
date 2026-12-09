@@ -1297,8 +1297,11 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
   agreement, every date question has a dropdown: **Its own date** or **Same as Buyer/Seller: <question>**. Matched
   questions share one answer key, so Calendar invites lists the date once and one rule covers both sides (a seller
   "Inspection appointment" added separately showed up twice). The built-in contract dates (Close date, Final
-  Acceptance, Inspection deadline, Written Statement, HOA doc rescission) are always matched and can't be changed.
-  Changing a question's match doesn't move answers already saved on past contracts.
+  Acceptance, Inspection deadline, Written Statement, HOA doc rescission, and other dates HQ itself uses such as
+  Inspection appointment) are locked: match the other form's question to them instead. When a question's match
+  changes and the form is saved, answers already on that side's contracts move to the new key (an answer already
+  under the new key is kept) and open contracts get their calendar invites redone. Rewording a question only changes
+  its label; its key, invites, checklists and Sales stay as they were. Editing a contract also redoes its invites.
 - **Sending email** *(built 2026-10-16)*: one Google connection (Admin → Integrations) covers
   Calendar and Gmail send. Timeline has an **Email** tab (To: the person's addresses as
   checkboxes, optional template with merge fields, Subject, Message, **Send email**, one click;

@@ -198,7 +198,7 @@ const fieldSchema = z.object({
 });
 const sectionSchema = z.object({ id: z.string().regex(/^[\w-]{1,40}$/), name: z.string().trim().max(80), showIf: z.string().max(120).optional(), people: z.boolean().optional(), fields: z.array(fieldSchema).max(60) });
 
-export async function saveForm(input: { side: string; sections: unknown }) {
+export async function saveForm(input: { side: string; sections: unknown; renames?: unknown }) {
   return guarded("manageUsers", async (user) => {
     const side = sideSchema.parse(input.side);
     const sections = z.array(sectionSchema).min(1).max(30).parse(input.sections).map((s) => ({
@@ -209,6 +209,27 @@ export async function saveForm(input: { side: string; sections: unknown }) {
     if (problem) throw new UserError(problem);
     await db.paForm.upsert({ where: { side }, update: { sections }, create: { side, sections } });
     await logActivity(user.id, "update", "paForm", side, `Saved the ${side}-side purchase agreement form (${sections.length} sections)`);
+    // A date question matched to the other form's (owner 2026-12-09): this side's saved contracts keep their answers
+    // under the new key, and open ones get their calendar invites redone.
+    const keys = new Set(sections.flatMap((s) => s.fields.map((f) => f.key)));
+    const renames = Object.entries(z.record(z.string().regex(/^[A-Za-z]\w{0,40}$/), z.string().regex(/^[A-Za-z]\w{0,40}$/)).catch({}).parse(input.renames ?? {}))
+      .filter(([from, to]) => from !== to && !keys.has(from) && keys.has(to));
+    if (renames.length) {
+      const pas = await db.purchaseAgreement.findMany({ where: { side, deletedAt: null }, select: { id: true, state: true, answers: true } });
+      let moved = 0;
+      for (const pa of pas) {
+        const a = { ...((pa.answers && typeof pa.answers === "object" && !Array.isArray(pa.answers) ? pa.answers : {}) as Record<string, string>) };
+        let changed = false;
+        for (const [from, to] of renames) for (const [f, t] of [[from, to], [`${from}_na`, `${to}_na`]]) {
+          if (a[f] !== undefined) { if (!a[t]) a[t] = a[f]; delete a[f]; changed = true; }
+        }
+        if (!changed) continue;
+        await db.purchaseAgreement.update({ where: { id: pa.id }, data: { answers: a } });
+        moved++;
+        if (pa.state === "active") await syncContract(pa.id);
+      }
+      if (moved) await logActivity(user.id, "update", "paForm", side, `Matched ${renames.length} date question${renames.length === 1 ? "" : "s"}; moved the answers on ${moved} ${side} contract${moved === 1 ? "" : "s"}`);
+    }
     revalidatePath("/admin/forms");
   });
 }

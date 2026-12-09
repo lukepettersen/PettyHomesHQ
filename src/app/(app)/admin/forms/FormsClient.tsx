@@ -20,7 +20,7 @@ export function FormsClient({ forms }: { forms: Record<Side, PaSection[]> }) {
         ))}
       </div>
       <FormEditor key={side} initial={forms[side]} dateTwins={{ label: side === "buyer" ? "Seller" : "Buyer", fields: dateFields(forms[side === "buyer" ? "seller" : "buyer"]) }} locked={LOCKED_KEYS} automation={AUTOMATION_KEYS} stepLabels types={PA_FIELD_TYPES} copyFrom={side === "seller" ? { label: "Buyer", sections: forms.buyer } : undefined}
-        onSave={(sections) => saveForm({ side, sections })} />
+        onSave={(sections, renames) => saveForm({ side, sections, renames })} />
     </>
   );
 }
@@ -32,7 +32,7 @@ const dateFields = (secs: PaSection[]) => secs.flatMap((x) => x.fields).filter((
 
 /** Shared by the purchase agreement and buyer/listing forms. With `statuses`, each section picks the statuses it shows at. */
 export function FormEditor({ initial, onSave, locked, automation, statuses, stepLabels, types = FIELD_TYPES, copyFrom, dateTwins }: {
-  initial: Section[]; onSave: (sections: Section[]) => Promise<{ ok: true } | { ok: false; error: string }>;
+  initial: Section[]; onSave: (sections: Section[], renames: Record<string, string>) => Promise<{ ok: true } | { ok: false; error: string }>;
   locked: string[]; automation: string[]; statuses?: { id: string; name: string }[]; stepLabels?: boolean; types?: [FieldType, string][];
   /** "Copy from Buyer" on the seller form (owner request 2026-10-29): replaces these questions with a copy to edit. */
   copyFrom?: { label: string; sections: Section[] };
@@ -46,6 +46,15 @@ export function FormEditor({ initial, onSave, locked, automation, statuses, step
   const [error, setError] = useState("");
   const [copyConfirm, setCopyConfirm] = useState(false);
   const [copyNote, setCopyNote] = useState("");
+  // Questions re-matched with the date dropdown (saved key → new key), so saved contracts' answers move with them.
+  const [renames, setRenames] = useState<Record<string, string>>({});
+  const rekey = (i: number, fi: number, to: string) => {
+    const from = secs[i].fields[fi].key;
+    const orig = Object.keys(renames).find((k) => renames[k] === from) ?? from;
+    const next = { ...renames };
+    if (orig === to) delete next[orig]; else next[orig] = to;
+    setRenames(next); patchField(i, fi, { key: to });
+  };
   const [pending, start] = useTransition();
   const dirty = JSON.stringify(secs) !== JSON.stringify(initial);
   const conds = showIfChoices(secs);
@@ -117,14 +126,17 @@ export function FormEditor({ initial, onSave, locked, automation, statuses, step
                   {dateTwins && DATE_TYPES.includes(f.type) && !LOCKED_KEYS.includes(f.key) && (() => {
                     // Only dates this form doesn't already ask (a key can be asked once per form).
                     const here = new Set(secs.flatMap((x) => x.fields.map((y) => y.key)));
-                    const opts = dateTwins.fields.filter((t) => t.key === f.key || !here.has(t.key));
+                    // A date HQ itself uses can't be pointed at a question of the other form's own.
+                    const opts = dateTwins.fields.filter((t) => t.key === f.key || (!here.has(t.key) && !AUTOMATION_KEYS.includes(f.key)));
                     const linked = opts.some((t) => t.key === f.key);
                     // The contract's key dates (closing, deadlines…) drive the timeline, so their match can't change.
-                    const fixed = KEY_DATES.some(([k]) => k === f.key);
+                    // So does a date HQ already uses (e.g. Inspection appointment): pointing it at another question would
+                    // cut it off from its checklists and invites. Link the other side's copy to it instead.
+                    const fixed = KEY_DATES.some(([k]) => k === f.key) || AUTOMATION_KEYS.includes(f.key);
                     return (
                       <select aria-label={`Calendar date for ${f.label}`} className="input w-auto" disabled={fixed}
-                        title={fixed ? "A key contract date: always the same on both forms" : "Same date on both forms: listed once in Admin → Calendar invites, and one invite covers both sides"}
-                        value={linked ? f.key : ""} onChange={(e) => patchField(i, fi, { key: e.target.value || newKey(f.label) })}>
+                        title={fixed ? "HQ's own date: it can't point elsewhere. Match the other form's question to this one instead." : "Same date on both forms: listed once in Admin → Calendar invites, and one invite covers both sides"}
+                        value={linked ? f.key : ""} onChange={(e) => rekey(i, fi, e.target.value || newKey(f.label))}>
                         <option value="">Its own date</option>
                         {opts.map((t) => <option key={t.key} value={t.key}>Same as {dateTwins.label}: {t.label}</option>)}
                       </select>
@@ -154,7 +166,7 @@ export function FormEditor({ initial, onSave, locked, automation, statuses, step
       ))}
       <button type="button" className="btn self-start" onClick={() => setSecs([...secs, { id: newKey("section"), name: "New section", fields: [] }])}>+ Add section</button>
       <SaveBar dirty={dirty} pending={pending} error={error} onDiscard={() => { setSecs(initial); setError(""); }}
-        onSave={() => start(async () => { setError(""); const r = await onSave(secs); if (!r.ok) setError(r.error); else router.refresh(); })} />
+        onSave={() => start(async () => { setError(""); const r = await onSave(secs, renames); if (!r.ok) setError(r.error); else { setRenames({}); router.refresh(); } })} />
     </div>
   );
 }
