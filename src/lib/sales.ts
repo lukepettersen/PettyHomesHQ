@@ -9,7 +9,7 @@ export const STATUS_LABEL: Record<string, string> = { pending: "Pending", closed
 export const SOURCES = ["SPHERE", "SPHERE REFERRAL", "PAST CLIENT REFERRAL", "REPEAT PAST CLIENT", "PERSONAL REFERRAL", "PERSONAL LEAD", "INDUSTRY REFERRAL", "LENDER REFERRAL", "TEAM LEAD", "ZILLOW", "OTHER"];
 
 /** What the stats need from a sale. */
-export type StatSale = { status: string; side: string; closeDate: string | null; source: string; referredFrom: string; price: number; listPrice: number; gross: number; net: number; commissionPaid: boolean };
+export type StatSale = { status: string; side: string; closeDate: string | null; source: string; initialSource?: string; referredFrom: string; price: number; listPrice: number; gross: number; net: number; commissionPaid: boolean };
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export const yearOf = (iso: string | null) => (iso ? Number(iso.slice(0, 4)) : 0);
@@ -65,10 +65,12 @@ export function compareYears(rows: StatSale[], p: { kind: Period; month: number;
 }
 
 /** Closed sales in the period of one year, broken down by a field (SOURCE, Referred From), biggest volume first. */
-export function breakdown(rows: StatSale[], by: "source" | "referredFrom", p: { kind: Period; month: number; quarter: number }, year: number) {
+// Initial source (owner request 2026-12-09): where the referral chain started; a sale without one counts under its own source.
+export function breakdown(rows: StatSale[], by: "source" | "referredFrom" | "initialSource", p: { kind: Period; month: number; quarter: number }, year: number) {
   const list = counted(rows).filter((r) => yearOf(r.closeDate) === year && inPeriod(r.closeDate, p));
-  const keys = [...new Set(list.map((r) => (r[by] || "None").trim() || "None"))];
-  return keys.map((k) => ({ key: k, ...totals(list.filter((r) => ((r[by] || "None").trim() || "None") === k)) })).sort((a, b) => b.volume - a.volume || b.deals - a.deals);
+  const keyOf = (r: StatSale) => ((by === "initialSource" ? r.initialSource?.trim() || r.source : r[by]) || "None").trim() || "None";
+  const keys = [...new Set(list.map(keyOf))];
+  return keys.map((k) => ({ key: k, ...totals(list.filter((r) => keyOf(r) === k)) })).sort((a, b) => b.volume - a.volume || b.deals - a.deals);
 }
 
 /** The dashboard's top numbers. Outstanding = closed but the commission isn't marked paid; pending = under contract now. */
@@ -240,6 +242,8 @@ export const DASH_CARDS = {
   monthly: { label: "Month by month (chart)", about: "Volume each month this year next to last year", size: "full" },
   bySource: { label: "By lead source (table)", about: "Closed sales by lead source", size: "half" },
   sourceChart: { label: "By lead source (chart)", about: "Bar chart of volume by lead source", size: "half" },
+  byInitialSource: { label: "By initial lead source (table)", about: "Closed sales by where the referral chain started (initial source; its own source when blank)", size: "half" },
+  initialSourceChart: { label: "By initial lead source (chart)", about: "Bar chart of volume by initial lead source", size: "half" },
   byReferral: { label: "By referral (table)", about: "Closed sales by who referred them", size: "full" },
   pendingList: { label: "Pending deals (list)", about: "Every sale under contract, with close date and price", size: "half" },
   projections: { label: "Where the year is headed (table)", about: "A year at your pace, using your master file's formulas", size: "half" },

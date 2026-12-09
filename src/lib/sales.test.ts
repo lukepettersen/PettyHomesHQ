@@ -29,6 +29,9 @@ describe("sales math, like the master file's SUMMARY and SALES COMPARE (owner re
     const rows = [s("2026-01-01", { source: "TEAM LEAD" }), s("2026-02-01", { source: "SPHERE", price: 900000, referredFrom: "AJ Gimme" }), s("2026-03-01", { source: "SPHERE" }), s("2025-01-01")];
     expect(breakdown(rows, "source", periodOf("year", "2026-11-22"), 2026).map((b) => [b.key, b.deals])).toEqual([["SPHERE", 2], ["TEAM LEAD", 1]]);
     expect(breakdown(rows, "referredFrom", periodOf("year", "2026-11-22"), 2026)[0]).toMatchObject({ key: "AJ Gimme", deals: 1 });
+    // Initial source: blank counts under the sale's own source.
+    const init = breakdown(rows.map((r, i) => ({ ...r, initialSource: i === 0 ? "ZILLOW" : "" })), "initialSource", periodOf("year", "2026-11-22"), 2026);
+    expect(init.reduce((n, b) => n + b.deals, 0)).toBe(breakdown(rows, "source", periodOf("year", "2026-11-22"), 2026).reduce((n, b) => n + b.deals, 0));
   });
   it("shows pending, closed in the period and commission still owed", () => {
     const rows = [s(null, { status: "pending", price: 500000, gross: 13500 }), s("2026-11-20", { commissionPaid: false, gross: 17955, net: 16877.7 }), s("2026-03-01")];

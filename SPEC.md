@@ -748,7 +748,7 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
 - **Dashboard**: pick This month / This quarter / This year (and a year); every card follows that choice. Cards
   *(owner request 2026-11-22: "make what shows editable with different cards")*: **Customize** adds cards from a list
   (number tiles: Pending, Closed, Volume, Gross commission, Net income, Commission owed, Average sale price, Buyers vs
-  sellers, Sale-to-list; tables: Every year, By lead source, By referral; charts: Volume / Sales / Net income by year,
+  sellers, Sale-to-list; tables: Every year, By lead source, By initial lead source (owner 2026-12-09: where the referral chain started; a sale with no initial source counts under its own source), By referral; charts include By initial lead source; charts: Volume / Sales / Net income by year,
   Month by month this year vs last, Volume by lead source; lists: Pending deals, Owed commissions), moves them (← →),
   sizes them (Small, Medium, Half width, Full width) and removes them (✕); Save / Cancel / "Start over with the usual
   cards". Saved in AppSetting `sales.dashboard`. The usual cards: the six number tiles, Every year, By lead source,

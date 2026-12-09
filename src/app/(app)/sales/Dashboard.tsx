@@ -13,7 +13,7 @@ const $ = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const short$ = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `$${Math.round(n / 1000)}k` : $(n));
 const pct = (n: number) => `${n.toFixed(2)}%`;
 const day = (iso: string | null) => { if (!iso) return "—"; const [y, m, d] = iso.split("-"); return `${Number(m)}/${Number(d)}/${y.slice(2)}`; };
-const stat = (rows: SaleView[]): StatSale[] => rows.map((r) => ({ status: r.status, side: r.side, closeDate: r.closeDate, source: r.source, referredFrom: r.referredFrom, price: r.price, listPrice: r.listPrice, gross: r.gross, net: r.net, commissionPaid: r.commissionPaid }));
+const stat = (rows: SaleView[]): StatSale[] => rows.map((r) => ({ status: r.status, side: r.side, closeDate: r.closeDate, source: r.source, initialSource: r.initialSource, referredFrom: r.referredFrom, price: r.price, listPrice: r.listPrice, gross: r.gross, net: r.net, commissionPaid: r.commissionPaid }));
 // Grid spans: 12 columns on wide screens, 2 small cards per row on a phone.
 const BigTile = createContext(false);
 const SPAN: Record<DashSize, string> = { big: "col-span-6 xl:col-span-3", small: "col-span-6 xl:col-span-3", medium: "col-span-12 md:col-span-6 xl:col-span-4", half: "col-span-12 lg:col-span-6", full: "col-span-12" };
@@ -173,12 +173,13 @@ function CardBody({ card, ctx }: { card: DashCard; ctx: Ctx }) {
     case "netChart": return <Panel title={`Net income · ${periodTitle}`}><YearBars bars={[...cmp].reverse().map((c) => ({ key: String(c.year), value: c.net, text: $(c.net), sub: `${c.deals} sales`, on: c.year === year }))} fmt={short$} /></Panel>;
     case "monthly": return <Panel title={`Volume by month · ${year} vs ${year - 1}`}><Monthly now={byMonth(all, year)} before={byMonth(all, year - 1)} year={year} /></Panel>;
     case "bySource": return <Panel title={`By lead source · ${label}`}><Breakdown rows={breakdown(all, "source", p, year)} /></Panel>;
+    case "byInitialSource": return <Panel title={`By initial lead source · ${label}`}><Breakdown rows={breakdown(all, "initialSource", p, year)} /></Panel>;
     case "byReferral": return <Panel title={`By referral · ${label}`}><Breakdown rows={breakdown(all, "referredFrom", p, year)} /></Panel>;
-    case "sourceChart": {
-      const src = breakdown(all, "source", p, year);
+    case "sourceChart": case "initialSourceChart": {
+      const src = breakdown(all, card.kind === "sourceChart" ? "source" : "initialSource", p, year);
       const max = Math.max(1, ...src.map((s) => s.volume));
       return (
-        <Panel title={`Volume by lead source · ${label}`}>
+        <Panel title={`Volume by ${card.kind === "sourceChart" ? "" : "initial "}lead source · ${label}`}>
           {!src.length ? <p className="px-3 py-2 text-sm muted">No closed sales in this period.</p> : (
             <ul className="flex flex-col gap-1.5 px-3 py-2">{src.map((s) => (
               <li key={s.key} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-2 text-xs" title={`${s.key}: ${$(s.volume)} · ${s.deals} sales · net ${$(s.net)}`}>
