@@ -648,6 +648,28 @@ scrolls with it until its last card is on screen, then stays put while the middl
   homeiversary to the close date; starts post-close template.
 - **Fell through:** contract ends; file returns to its pre-contract status.
 
+### 7.4b Field map *(owner request 2026-12-09)*
+
+Admin → Deals → **Field map** (also a tab in Deal questions) lists every fact HQ reads from deal questions (property
+address, price, property type, year built, HOA, new construction, commission, BAC, referral %, seller contributions,
+earnest money, financing, material defect, the contract dates, inspection appointment, consult, rep expires, photos,
+active date, lender, title company), with plain "used for" tags (Pipeline cards, Checklists, Calendar invites, Sales,
+merge fields, Weekly emails, Contract box, ShowingTime) and one dropdown per form: Buyer contract, Seller contract,
+Buyer file, Listing file. The list lives in `src/lib/fieldMap.ts`; Deal questions marks those questions "HQ uses this: <fact>"
+(linking here).
+
+- Picking a different question gives it the fact's internal key, so every feature reads it with no other change. The
+  question that held the fact gets a key of its own ("Not asked" does the same).
+- Saved answers move with their question on every deal of that form (all at once, so two questions can swap; an answer
+  already under the key is kept when the moved question had none). "Show only if" rules on that form follow the key.
+  Open contracts then re-date and re-check their checklists, redo calendar invites and update their sale.
+- A key gone from every form: `{merge_field}`s in text/email templates and calendar invite rules point at the new one
+  (an invite that would double another is kept but turned off).
+- 🔒 Built in (own columns or tables: address, price, Final Acceptance, Inspection deadline, Written Statement, HOA doc
+  rescission, Close date, commission, BAC): reword in Deal questions; not swappable.
+- Only questions of the right kind are offered; one question can't supply two facts. Rewording a question never
+  breaks a link.
+
 ### 7.5 Submit offer (Relay built in) *(owner decision 2026-10-19)*
 - The Relay app's offer flow now lives in HQ. **Submit offer** is on every contact (Pipeline card)
   and on each buyer deal that isn't under contract yet (hidden once it has a purchase agreement; owner request 2026-10-28).

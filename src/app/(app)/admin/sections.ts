@@ -11,25 +11,27 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     { label: "Problems", href: "/admin/problems", desc: "Error screens people saw and why they happened", need: "owner" },
     { label: "Trash", href: "/admin/trash", desc: "Restore deleted people, deals and tasks", need: "trash" },
   ] },
-  // Features (owner request 2026-11-23): everything HQ does by itself, in one place.
-  { name: "Features", icon: "⚙️", blurb: "Things HQ does on its own: reports, mass sends, showing emails, checklists and reminders.", items: [
+  // Deals (owner request 2026-12-09): every deal setting together, in the order a deal uses them.
+  { name: "Deals", icon: "🏡", blurb: "Everything about buyer and seller deals: questions, stages, checklists, invites and reports.", items: [
+    { label: "Deal questions", href: "/admin/file-forms", desc: "Buyer and seller forms, and the purchase agreement", also: ["/admin/forms"] },
+    { label: "Field map", href: "/admin/field-map", desc: "What HQ reads from your deal questions, where each comes from, and what it's used for" },
+    { label: "Pipeline stages", href: "/admin/statuses", desc: "Buyer, seller and Under Contract columns" },
+    { label: "Checklists", href: "/admin/templates", desc: "Task templates that fill in each deal, with automatic texts and emails", need: "templates" },
+    { label: "Calendar invites", href: "/admin/calendar", desc: "Which contract dates go on the calendar, and who's invited" },
+    { label: "Paperwork steps", href: "/admin/paperwork", desc: "Step-by-step instructions for each Request paperwork form, and your own forms", need: "templates" },
     { label: "Weekly emails", href: "/admin/weekly-emails", desc: "Contingency deadlines, closings and listings reports, emailed every week", also: ["/admin/deadline-email"] },
+  ] },
+  // Features (owner request 2026-11-23): everything HQ does by itself, in one place.
+  { name: "Features", icon: "⚙️", blurb: "Things HQ does on its own: mass sends, showing emails, posts and reminders.", items: [
     { label: "Mass emails", href: "/people/emails", desc: "Each mass email: who got it, who didn't and why, and how many opened" },
     { label: "Mass texts", href: "/people/texts", desc: "Each mass text and how it went" },
     { label: "Post templates", href: "/admin/post-templates", desc: "Instagram posts from your Canva designs: Make post on a deal fills in the photo and details" },
     { label: "Showing emails", href: "/admin/showings", desc: "ShowingTime emails: is HQ reading Gmail, and what it did with each one" },
-    { label: "Checklists", href: "/admin/templates", desc: "Task templates that fill in each deal, with automatic texts and emails", need: "templates" },
-    { label: "Paperwork steps", href: "/admin/paperwork", desc: "Step-by-step instructions for each Request paperwork form, and your own forms", need: "templates" },
     { label: "Date reminders", href: "/admin/reminders", desc: "Birthday and homeiversary tasks" },
-    { label: "Calendar invites", href: "/admin/calendar", desc: "Which contract dates go on the calendar, and who's invited" },
   ] },
   { name: "Texts & emails", icon: "💬", blurb: "Templates for messages you send.", items: [
     { label: "Text templates", href: "/admin/text-templates", desc: "Texts to pick from, by folder", need: "messages" },
     { label: "Email templates", href: "/admin/email-templates", desc: "Emails to pick from, by folder, and mass email kinds", need: "messages" },
-  ] },
-  { name: "Deals", icon: "🏡", blurb: "How buyer and seller deals move.", items: [
-    { label: "Pipeline stages", href: "/admin/statuses", desc: "Buyer, seller and Under Contract columns" },
-    { label: "Deal questions", href: "/admin/file-forms", desc: "Buyer and seller forms, and the purchase agreement", also: ["/admin/forms"] },
   ] },
   { name: "Contacts", icon: "📇", blurb: "How people are organized.", items: [
     { label: "Stages, sources & follow-up", href: "/admin/lists", desc: "Lead, Sphere, Past Client… where people came from" },

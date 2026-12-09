@@ -12,7 +12,7 @@ export default async function Page() {
   return (
     <>
       <DealQuestionTabs on="pa" />
-      <p className="mb-4 text-sm muted">The questions asked when adding a purchase agreement. The first section is step 2 of the form; the rest is step 3. Questions marked &quot;Used by automations&quot; feed the Pipeline, calendar or templates.</p>
+      <p className="mb-4 text-sm muted">The questions asked when adding a purchase agreement. The first section is step 2 of the form; the rest is step 3. Questions marked &quot;HQ uses this&quot; feed the Pipeline, calendar invites, checklists or Sales: see the Field map tab for exactly what each does.</p>
       <FormsClient forms={{ buyer, seller }} />
     </>
   );

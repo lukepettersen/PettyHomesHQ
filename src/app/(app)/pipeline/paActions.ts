@@ -12,6 +12,8 @@ import { saveContractAnswers } from "@/server/paEdit";
 import { syncContract } from "@/server/google";
 import { syncSaleFromPa } from "@/server/sales";
 import { movedInto } from "@/lib/addresses";
+import { COLUMN_KEYS, renameInForm } from "@/lib/fieldMap";
+import { applyRenames } from "@/server/fieldMap";
 import { dateFromIso, isoFromDate, todayCentral } from "@/lib/normalize";
 import { apptIso, closeStepsForWaived, contractAnchors, factsOf, recheckConditions, redateContract, runTrigger } from "@/server/automation";
 import { applicableDates, cleanPaAnswers, formProblem, KEY_DATES, pendingKeys, type DateKey, type DateStatus, type PaSection } from "@/lib/pa";
@@ -207,29 +209,15 @@ export async function saveForm(input: { side: string; sections: unknown; renames
     }));
     const problem = formProblem(sections);
     if (problem) throw new UserError(problem);
-    await db.paForm.upsert({ where: { side }, update: { sections }, create: { side, sections } });
-    await logActivity(user.id, "update", "paForm", side, `Saved the ${side}-side purchase agreement form (${sections.length} sections)`);
-    // A date question matched to the other form's (owner 2026-12-09): this side's saved contracts keep their answers
-    // under the new key, and open ones get their calendar invites redone.
+    // A date question matched to the other form's (owner 2026-12-09): its key changed, so "Show only if" rules follow
+    // and saved contracts' answers move with it (src/server/fieldMap.ts).
     const keys = new Set(sections.flatMap((s) => s.fields.map((f) => f.key)));
-    const renames = Object.entries(z.record(z.string().regex(/^[A-Za-z]\w{0,40}$/), z.string().regex(/^[A-Za-z]\w{0,40}$/)).catch({}).parse(input.renames ?? {}))
-      .filter(([from, to]) => from !== to && !keys.has(from) && keys.has(to));
-    if (renames.length) {
-      const pas = await db.purchaseAgreement.findMany({ where: { side, deletedAt: null }, select: { id: true, state: true, answers: true } });
-      let moved = 0;
-      for (const pa of pas) {
-        const a = { ...((pa.answers && typeof pa.answers === "object" && !Array.isArray(pa.answers) ? pa.answers : {}) as Record<string, string>) };
-        let changed = false;
-        for (const [from, to] of renames) for (const [f, t] of [[from, to], [`${from}_na`, `${to}_na`]]) {
-          if (a[f] !== undefined) { if (!a[t]) a[t] = a[f]; delete a[f]; changed = true; }
-        }
-        if (!changed) continue;
-        await db.purchaseAgreement.update({ where: { id: pa.id }, data: { answers: a } });
-        moved++;
-        if (pa.state === "active") await syncContract(pa.id);
-      }
-      if (moved) await logActivity(user.id, "update", "paForm", side, `Matched ${renames.length} date question${renames.length === 1 ? "" : "s"}; moved the answers on ${moved} ${side} contract${moved === 1 ? "" : "s"}`);
-    }
+    const renames = Object.fromEntries(Object.entries(z.record(z.string().regex(/^[A-Za-z]\w{0,40}$/), z.string().regex(/^[A-Za-z]\w{0,40}$/)).catch({}).parse(input.renames ?? {}))
+      .filter(([from, to]) => from !== to && !keys.has(from) && keys.has(to) && !COLUMN_KEYS.has(from) && !COLUMN_KEYS.has(to)));
+    const saved = renameInForm(sections, renames);
+    await db.paForm.upsert({ where: { side }, update: { sections: saved }, create: { side, sections: saved } });
+    await logActivity(user.id, "update", "paForm", side, `Saved the ${side}-side purchase agreement form (${sections.length} sections)`);
+    await applyRenames(side === "buyer" ? "buyerPa" : "sellerPa", renames, user.id);
     revalidatePath("/admin/forms");
   });
 }

@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { SaveBar } from "@/components/SaveBar";
 import { AUTOMATION_KEYS, copySection, FIELD_TYPES, KEY_DATES, LOCKED_KEYS, PA_FIELD_TYPES, showIfChoices, type FieldType, type PaField, type PaSection, type Side } from "@/lib/pa";
 import { saveForm } from "../../pipeline/paActions";
+import { hqField } from "@/lib/fieldMap";
 
 const newKey = (label: string) => `q${label.replace(/[^A-Za-z0-9]/g, "").slice(0, 16)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -148,7 +150,12 @@ export function FormEditor({ initial, onSave, locked, automation, statuses, step
                     {conds.filter(([k]) => !k.startsWith(`${f.key}=`)).map(([k, l]) => <option key={k} value={k}>Only if {l}</option>)}
                   </select>
                   <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={!!f.required} disabled={LOCKED_KEYS.includes(f.key)} onChange={(e) => patchField(i, fi, { required: e.target.checked || undefined })} /> Required</label>
-                  {auto && <span className="rounded-full bg-accent-soft px-2 text-[11px] font-semibold text-accent" title={locked ? "Can't be removed" : "Removing it makes dependent steps wait"}>Used by automations</span>}
+                  {(auto || hqField(f.key)) && (
+                    <Link href="/admin/field-map" className="rounded-full bg-accent-soft px-2 text-[11px] font-semibold text-accent hover:underline"
+                      title={`${hqField(f.key)?.uses.join(" · ") ?? "Used by HQ"}${locked ? " · Can't be removed" : " · Removing it makes what depends on it wait"}`}>
+                      HQ uses this: {hqField(f.key)?.label ?? f.label}
+                    </Link>
+                  )}
                   {twin && <span className="w-full text-xs text-[#9a4f2e]">Same question (and answer) as &quot;{twin}&quot; in another section. Remove this copy with × and add a new question if you meant something else.</span>}
                   <span className="ml-auto flex gap-1">
                     <button type="button" className="btn px-2" aria-label={`Move ${f.label} up`} disabled={fi === 0} onClick={() => moveField(i, fi, -1)}>↑</button>

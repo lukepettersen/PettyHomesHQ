@@ -14,7 +14,7 @@ export default async function Page() {
       <DealQuestionTabs on="files" />
       <p className="mb-4 text-sm muted">
         The questions asked when you start or edit a buyer or a seller (listing). Each section can show at every status or only some.
-        Questions marked &quot;Used by automations&quot; feed the Pipeline cards, commission, contracts or templates.
+        Questions marked &quot;HQ uses this&quot; feed the Pipeline cards, commission, contracts or checklists: see the Field map tab for exactly what each does.
       </p>
       <FileFormsClient forms={{ buyer, listing }} statuses={{ buyer: statuses.buyer, listing: statuses.listing }} />
     </>
