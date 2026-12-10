@@ -36,6 +36,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   { name: "Contacts", icon: "📇", blurb: "How people are organized.", items: [
     { label: "Stages, sources & follow-up", href: "/admin/lists", desc: "Lead, Sphere, Past Client… where people came from" },
     { label: "Tags", href: "/admin/tags", desc: "Rename, merge or delete tags" },
+    { label: "Link referrals", href: "/admin/referrals", desc: "Link typed \"Referred by\" names to the right contact, many at once" },
     { label: "Custom fields", href: "/admin/fields", desc: "Extra fields on every contact" },
     { label: "Appointment types", href: "/admin/appointments", desc: "Phone call, consults, showing and your own" },
   ] },
