@@ -6,8 +6,9 @@ import { requestCompose } from "./compose";
 import { AddressInput } from "@/components/AddressInput";
 import type { AddressRow } from "@/lib/addresses";
 import { PARTNER_TYPES, partnerLabel } from "@/lib/partners";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { addTag, deletePerson, removeTag, updateContactInfo, updateCustomValues, updateDetails, updateImportantDates } from "../actions";
 import type { Options } from "@/server/people";
 import { daysUntilNext, dateFromIso, firstName, initials, shortDate } from "@/lib/normalize";
@@ -200,14 +201,14 @@ export function InfoCard(p: { id: string; name: string; addresses: AddressRow[];
   );
 }
 
-export function DetailsCard(p: { id: string; options: Options; stageId: string | null; sourceId: string | null; assignedToId: string | null; followUpDays: number | null; mailingName: string; legalNames: string; referredBy: string; partnerType: string | null; company: string; kids: string }) {
+export function DetailsCard(p: { id: string; options: Options; stageId: string | null; sourceId: string | null; assignedToId: string | null; followUpDays: number | null; mailingName: string; legalNames: string; referredBy: string; referrerId: string | null; referrals: { id: string; name: string }[]; partnerType: string | null; company: string; kids: string }) {
   const o = p.options;
   const name = (list: { id: string; name: string }[], id: string | null) => list.find((x) => x.id === id)?.name;
   // Click one value to change just it, ✓ saves, ✕ cancels (like FUB, owner request 2026-10-28).
   const [openKey, setOpenKey] = useState<string | null>(null);
   const current = { stageId: p.stageId ?? "", sourceId: p.sourceId ?? "", assignedToId: p.assignedToId ?? "", followUpDays: p.followUpDays ? String(p.followUpDays) : "", mailingName: p.mailingName, legalNames: p.legalNames, referredBy: p.referredBy, partnerType: p.partnerType ?? "", company: p.company, kids: p.kids };
   type Key = keyof typeof current;
-  const saveOne = (k: Key, value: string) => updateDetails({ id: p.id, ...current, [k]: value, followUpDays: (k === "followUpDays" ? value : current.followUpDays) ? Number(k === "followUpDays" ? value : current.followUpDays) : null });
+  const saveOne = (k: Key, value: string, referredById: string | null = p.referrerId) => updateDetails({ id: p.id, ...current, [k]: value, referredById, followUpDays: (k === "followUpDays" ? value : current.followUpDays) ? Number(k === "followUpDays" ? value : current.followUpDays) : null });
   const fields: { k: Key; label: string; shown: string | null | undefined; options?: [string, string][]; placeholder?: string; show?: boolean }[] = [
     { k: "stageId", label: "Stage", shown: name(o.stages, p.stageId), options: o.stages.map((x) => [x.id, x.name]) },
     { k: "followUpDays", label: "Follow up", shown: p.followUpDays ? `Every ${p.followUpDays} days` : null, options: o.followUp.map((d) => [String(d), `Every ${d} days`]) },
@@ -225,8 +226,17 @@ export function DetailsCard(p: { id: string; options: Options; stageId: string |
     <div className="card p-4">
       <h3 className="mb-2 font-bold">Details</h3>
       <dl className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 text-sm">
-        {fields.filter((f) => f.show ?? true).map((f) => <InlineField key={f.k} label={f.label} shown={f.shown} value={current[f.k]} options={f.options} placeholder={f.placeholder}
+        {fields.filter((f) => f.show ?? true).map((f) => f.k === "referredBy"
+          ? <ReferredByField key={f.k} personId={p.id} name={p.referredBy} referrerId={p.referrerId} editing={openKey === f.k} onOpen={() => setOpenKey(f.k)} onClose={() => setOpenKey(null)}
+              onSave={(name, refId) => saveOne("referredBy", name, refId)} />
+          : <InlineField key={f.k} label={f.label} shown={f.shown} value={current[f.k]} options={f.options} placeholder={f.placeholder}
           editing={openKey === f.k} onOpen={() => setOpenKey(f.k)} onClose={() => setOpenKey(null)} onSave={(v) => saveOne(f.k, v)} />)}
+        {p.referrals.length > 0 && (
+          <>
+            <dt className="muted">Referred</dt>
+            <dd className="py-1">{p.referrals.map((r, i) => <span key={r.id}>{i > 0 && ", "}<Link href={`/people/${r.id}`} className="font-semibold text-accent hover:underline">{r.name}</Link></span>)}</dd>
+          </>
+        )}
       </dl>
     </div>
   );
@@ -260,6 +270,86 @@ function InlineRow({ row, kind, save, children }: { row: Row; kind: "phone" | "e
 }
 
 /** One Details value: click to change it in place; ✓ (Enter) saves, ✕ (Escape) cancels. Light look, owner 2026-10-28. */
+type Found = { id: string; name: string; detail: string };
+/** Referred by (owner request 2026-12-10): search your contacts and link one (its name opens their page), or type a name
+ *  for someone who isn't in HQ. ✓ saves what's typed as plain text; picking a contact saves the link right away. */
+function ReferredByField({ personId, name, referrerId, editing, onOpen, onClose, onSave }: {
+  personId: string; name: string; referrerId: string | null; editing: boolean; onOpen: () => void; onClose: () => void;
+  onSave: (name: string, referredById: string | null) => Promise<{ ok: boolean; error?: string }>;
+}) {
+  const router = useRouter();
+  const [q, setQ] = useState(name);
+  const [found, setFound] = useState<Found[]>([]);
+  const [hi, setHi] = useState(0);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const seq = useRef(0);
+  useEffect(() => {
+    if (!editing) return;
+    const n = ++seq.current, term = q.trim();
+    const t = setTimeout(async () => {
+      if (term.length < 2) { if (n === seq.current) setFound([]); return; }
+      try {
+        const r = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { cache: "no-store" });
+        const j = r.ok ? ((await r.json()) as { results: Found[] }) : { results: [] };
+        if (n === seq.current) { setFound(j.results.filter((x) => x.id !== personId)); setHi(0); }
+      } catch { /* offline */ }
+    }, 150);
+    return () => clearTimeout(t);
+  }, [q, editing, personId]);
+  const save = (text: string, id: string | null) => start(async () => {
+    setError(""); const r = await onSave(text, id);
+    if (!r.ok) { setError(r.error ?? "Couldn't save."); return; }
+    onClose(); router.refresh();
+  });
+  const cancel = () => { setQ(name); setError(""); onClose(); };
+  const keys = (x: React.KeyboardEvent) => {
+    if (x.key === "ArrowDown") { x.preventDefault(); setHi((h) => Math.min(h + 1, found.length - 1)); }
+    if (x.key === "ArrowUp") { x.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+    if (x.key === "Enter") { x.preventDefault(); const f = found[hi]; if (f) save(f.name, f.id); else save(q.trim(), null); }
+    if (x.key === "Escape") cancel();
+  };
+  return (
+    <>
+      <dt className="muted">Referred by</dt>
+      {editing ? (
+        <dd className="relative flex flex-col">
+          <span className="flex items-center rounded-md border border-accent bg-white pr-1 focus-within:ring-2 focus-within:ring-accent-soft">
+            <input autoFocus role="combobox" aria-expanded={found.length > 0} aria-controls="referrer-results" aria-label="Referred by: search your contacts"
+              className="min-w-0 flex-1 bg-transparent px-1.5 py-1 outline-none focus-visible:outline-none" style={{ outline: "none" }}
+              value={q} placeholder="Search your contacts" onChange={(x) => setQ(x.target.value)} onKeyDown={keys} />
+            <button type="button" aria-label="Save Referred by as typed" title="Save as typed (not linked to a contact)" disabled={pending} onClick={() => save(q.trim(), null)} className="grid h-6 w-6 flex-none place-items-center rounded text-base font-bold text-accent hover:bg-accent-soft">✓</button>
+            <button type="button" aria-label="Cancel" title="Cancel" disabled={pending} onClick={cancel} className="grid h-6 w-6 flex-none place-items-center rounded text-sm text-bad hover:bg-[#f9e1de]">✕</button>
+          </span>
+          {found.length > 0 && (
+            <ul id="referrer-results" role="listbox" aria-label="Contacts" className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-md border border-misty bg-white py-1 shadow-lg">
+              {found.map((f, i) => (
+                <li key={f.id} role="option" aria-selected={i === hi}>
+                  <button type="button" disabled={pending} onMouseEnter={() => setHi(i)} onClick={() => save(f.name, f.id)}
+                    className={`flex w-full flex-col px-2.5 py-1.5 text-left ${i === hi ? "bg-sunken" : ""}`}>
+                    <span className="font-semibold">{f.name}</span>{f.detail && <span className="text-xs muted">{f.detail}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {error && <span role="alert" className="text-xs text-bad">{error}</span>}
+        </dd>
+      ) : (
+        <dd className="flex items-center gap-1">
+          {referrerId
+            ? <Link href={`/people/${referrerId}`} className="-mx-1.5 rounded px-1.5 py-1 font-semibold text-accent hover:underline">{name}</Link>
+            : <button type="button" title="Change referred by" onClick={() => { setQ(name); onOpen(); }} className="-mx-1.5 min-w-0 flex-1 rounded px-1.5 py-1 text-left hover:bg-sunken">{name || <span className="muted">Not set</span>}</button>}
+          {(referrerId || name) && (
+            <button type="button" aria-label="Change referred by" title={referrerId ? "Change" : "Link to a contact"} onClick={() => { setQ(name); onOpen(); }}
+              className="ml-auto inline-flex rounded px-1 text-xs muted hover:bg-sunken">{referrerId ? "✎" : "🔗"}</button>
+          )}
+        </dd>
+      )}
+    </>
+  );
+}
+
 function InlineField({ label, shown, value, options, placeholder, editing, onOpen, onClose, onSave }: {
   label: string; shown: string | null | undefined; value: string; options?: [string, string][]; placeholder?: string;
   editing: boolean; onOpen: () => void; onClose: () => void; onSave: (v: string) => Promise<{ ok: boolean; error?: string }>;

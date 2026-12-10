@@ -78,6 +78,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         stage: true, source: true, assignedTo: { select: { id: true, name: true } },
         phones: { orderBy: { position: "asc" } }, emails: { orderBy: { position: "asc" } }, addresses: { orderBy: { position: "asc" } },
         tags: { include: { tag: true } }, dates: true, customValues: true,
+        referrer: { select: { id: true, name: true, deletedAt: true } }, referrals: { where: { deletedAt: null }, select: { id: true, name: true }, orderBy: { name: "asc" } },
         timeline: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, include: { author: { select: { name: true } } } },
       },
     }),
@@ -150,7 +151,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           </div>
           <div className="order-4 flex min-w-0 flex-col gap-3">
             <DetailsCard id={p.id} options={options} stageId={p.stageId} sourceId={p.sourceId} assignedToId={p.assignedToId}
-              followUpDays={p.followUpDays} mailingName={p.mailingName ?? ""} legalNames={p.legalNames ?? ""} referredBy={p.referredBy ?? ""} partnerType={p.partnerType} company={p.company ?? ""} kids={p.kids ?? ""} />
+              followUpDays={p.followUpDays} mailingName={p.mailingName ?? ""} legalNames={p.legalNames ?? ""} referredBy={p.referrer && !p.referrer.deletedAt ? p.referrer.name : p.referredBy ?? ""} referrerId={p.referrer && !p.referrer.deletedAt ? p.referrer.id : null} referrals={p.referrals} partnerType={p.partnerType} company={p.company ?? ""} kids={p.kids ?? ""} />
             {partnerDeals.length > 0 && <PartnerDeals deals={partnerDeals.map((d) => ({
               personId: d.pa.file.person.id, client: d.pa.file.person.name, address: d.pa.address, state: d.pa.state,
               role: (d.pa.side === "seller" ? sellerForm : buyerForm).find((s) => s.id === d.sectionId)?.name ?? d.sectionId,

@@ -81,14 +81,23 @@ export async function updateContactInfo(input: z.input<typeof infoSchema>) {
 
 // ---------- Details card ----------
 const detailsSchema = z.object({ id: z.string(), stageId: optionalId, sourceId: optionalId, assignedToId: optionalId, followUpDays: z.coerce.number().int().min(0).max(3650).nullable(), mailingName: trimmed(160).default(""), legalNames: trimmed(300).default(""), referredBy: trimmed(160).default(""),
+  referredById: z.string().max(40).nullable().optional(),
   partnerType: z.string().max(20).optional().transform((x) => (x && isPartnerType(x) ? x : null)), company: trimmed(160).default(""), kids: trimmed(200).default("") });
 
 export async function updateDetails(input: z.input<typeof detailsSchema>) {
   return guarded(null, async (user) => {
     const v = detailsSchema.parse(input);
+    // Referred by a contact in HQ (owner request 2026-12-10): the name shown follows that contact; null = typed text only.
+    let referredBy = v.referredBy || null, referredById = v.referredById ?? null;
+    if (referredById) {
+      if (referredById === v.id) throw new UserError("Someone can't refer themselves.");
+      const ref = await db.person.findFirst({ where: { id: referredById, deletedAt: null }, select: { name: true } });
+      if (!ref) throw new UserError("That contact was deleted. Search again.");
+      referredBy = ref.name;
+    }
     const p = await db.person.update({
       where: { id: v.id, deletedAt: null },
-      data: { stageId: v.stageId, sourceId: v.sourceId, assignedToId: v.assignedToId, followUpDays: v.followUpDays || null, mailingName: v.mailingName || null, legalNames: v.legalNames || null, referredBy: v.referredBy || null, partnerType: v.partnerType, company: v.company || null, kids: v.kids || null },
+      data: { stageId: v.stageId, sourceId: v.sourceId, assignedToId: v.assignedToId, followUpDays: v.followUpDays || null, mailingName: v.mailingName || null, legalNames: v.legalNames || null, referredBy, referredById: referredBy ? referredById : null, partnerType: v.partnerType, company: v.company || null, kids: v.kids || null },
     });
     await logActivity(user.id, "update", "person", v.id, `Updated details for ${p.name}`);
     revalidatePath(`/people/${v.id}`);

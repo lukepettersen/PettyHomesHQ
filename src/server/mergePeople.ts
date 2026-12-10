@@ -54,13 +54,14 @@ export async function mergeContacts(userId: string, keepId: string, goneId: stri
       () => tx.importantDate.updateMany(move), () => tx.timelineEntry.updateMany(move), () => tx.notification.updateMany(move), () => tx.task.updateMany(move),
       () => tx.clientFile.updateMany(move), () => tx.offer.updateMany(move), () => tx.paPartner.updateMany(move), () => tx.appointment.updateMany(move), () => tx.document.updateMany(move),
       () => tx.textMessage.updateMany(move), () => tx.emailTrack.updateMany(move), () => tx.phoneCall.updateMany(move), () => tx.scheduledText.updateMany(move), () => tx.scheduledEmail.updateMany(move),
+      () => tx.person.updateMany({ where: { referredById: goneId, id: { not: keepId } }, data: { referredById: keepId } }), // people they referred
       () => tx.showing.updateMany({ where: { agentId: goneId }, data: { agentId: keepId } }), () => tx.showing.updateMany({ where: { sellerId: goneId }, data: { sellerId: keepId } }),
     ]) await run();
     const later = (a: Date | null, b: Date | null) => (a && b ? (a > b ? a : b) : a ?? b);
     const name = (newName ?? "").trim().slice(0, 120) || keep.name;
     await tx.person.update({ where: { id: keepId }, data: {
       name, mailingName: keep.mailingName === keep.name && name !== keep.name ? name : keep.mailingName ?? gone.mailingName, legalNames: keep.legalNames ?? gone.legalNames,
-      address: keep.address ?? gone.address, stageId: keep.stageId ?? gone.stageId, sourceId: keep.sourceId ?? gone.sourceId, referredBy: keep.referredBy ?? gone.referredBy,
+      address: keep.address ?? gone.address, stageId: keep.stageId ?? gone.stageId, sourceId: keep.sourceId ?? gone.sourceId, referredBy: keep.referredBy ?? gone.referredBy, referredById: keep.referredBy ? (keep.referredById === goneId ? null : keep.referredById) : gone.referredById === keepId ? null : gone.referredById,
       kids: keep.kids ?? gone.kids, partnerType: keep.partnerType ?? gone.partnerType, company: keep.company ?? gone.company, followUpDays: keep.followUpDays ?? gone.followUpDays,
       assignedToId: keep.assignedToId ?? gone.assignedToId, lastContactAt: later(keep.lastContactAt, gone.lastContactAt), lastTextAt: later(keep.lastTextAt, gone.lastTextAt),
     } });

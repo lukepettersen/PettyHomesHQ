@@ -78,9 +78,12 @@ export async function saveSale(user: SalesUser, id: string | null, v: SaleInput)
     // "Referred from" on the sale fills the contact's Referred by (owner request 2026-11-26): when theirs is empty, or
     // still says what this sale said before. Someone typed by hand on the contact is left alone.
     const ref = v.referredFrom.trim();
+    // Linked to the contact with that exact name when there's just one (owner request 2026-12-10).
+    const match = ref ? await tx.person.findMany({ where: { name: { equals: ref, mode: "insensitive" }, deletedAt: null }, select: { id: true }, take: 2 }) : [];
     if (ref && !/^none$/i.test(ref)) for (const p of people) {
       const cur = (p.referredBy ?? "").trim();
-      if (!cur || (before && cur === before.trim() && cur !== ref)) await tx.person.update({ where: { id: p.id }, data: { referredBy: ref.slice(0, 120) } });
+      const refId = match.length === 1 && match[0].id !== p.id ? match[0].id : null;
+      if (!cur || (before && cur === before.trim() && cur !== ref)) await tx.person.update({ where: { id: p.id }, data: { referredBy: ref.slice(0, 120), referredById: refId } });
     }
     return s;
   });

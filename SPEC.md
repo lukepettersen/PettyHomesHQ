@@ -277,7 +277,12 @@ scrolls with it until its last card is on screen, then stays put while the middl
   FUB)*: click any Details value (stage, follow up, assigned to, source, referred by, mailing name, kids, type,
   company) or the ✎ after a phone or email to change just that one in place, in one slim box with a small ✓ (or
   Enter) to save and ✕ (or Escape) to cancel; one field is open at a time. Details has no whole-card Edit any more;
-  the contact info card keeps Edit for the name and adding numbers, emails and addresses. The contact info card also has **Copy**
+  the contact info card keeps Edit for the name and adding numbers, emails and addresses. **Referred by links to a
+  contact** *(owner request 2026-12-10)*: typing searches your contacts; pick one and its name shows as a link to their
+  page (and follows if they're renamed), ✎ changes it; ✓ saves a typed name for someone not in HQ (plain text, 🔗 to
+  link later). The person who referred them gets a **Referred** line listing everyone they referred. Existing names
+  were linked when exactly one contact has that name; a sale's "Referred from" links the same way; combining contacts
+  keeps the links (`Person.referredById`). The contact info card also has **Copy**
   *(owner request 2026-10-22)*: copies the name, phones and emails (with their labels), one per line, to
   paste into a text or email. A small copy icon after each phone, email and address copies just that one
   *(owner request 2026-10-28)*. **Call · Text · Email** buttons under the name *(owner request 2026-10-28)*: Call rings the phone in

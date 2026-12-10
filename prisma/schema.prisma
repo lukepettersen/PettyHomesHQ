@@ -142,6 +142,10 @@ model Person {
   sourceId      String?
   source        Source?         @relation(fields: [sourceId], references: [id])
   referredBy    String?
+  // The contact who referred them (owner request 2026-12-10); referredBy keeps the name shown (or text for someone not in HQ).
+  referredById  String?
+  referrer      Person?         @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals     Person[]        @relation("Referrals")
   fubId         Int?            @unique // the Follow Up Boss person this came from (import)
   importBatchId String? // which import added them (Undo import)
   kids          String? // "Mia, Leo": children's first names (Details card; from FUB relationships)
@@ -180,6 +184,7 @@ model Person {
 
   @@index([deletedAt])
   @@index([name])
+  @@index([referredById])
 }
 
 model Phone {
