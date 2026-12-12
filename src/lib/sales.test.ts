@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { projections, breakdown, clientNameOf, commissionPctOf, compareYears, contactNameFor, dashboard, familyOf, importKeyOf, lenderLabel, matchSale, moneyFor, periodOf,
-  readSaleDate, readSalesCsv, sourceLabel, totals, yearSummary, cleanSaleColumns, DEFAULT_SALE_COLUMNS, type StatSale } from "./sales";
+  readSaleDate, readSalesCsv, sourceLabel, totals, yearSummary, cleanSaleColumns, cleanStartYear, DEFAULT_SALE_COLUMNS, startYearOf, type StatSale } from "./sales";
 
 const s = (closeDate: string | null, o: Partial<StatSale> = {}): StatSale => ({ status: "closed", side: "buyer", closeDate, source: "SPHERE", referredFrom: "", price: 400000, listPrice: 400000, gross: 10800, net: 10152, commissionPaid: true, ...o });
 
@@ -181,5 +181,14 @@ describe("referralPctOf", () => {
     const { referralPctOf } = await import("./sales");
     expect(referralPctOf({ referral: "Yes", referralPct: "25%" })).toBe(25);
     expect(referralPctOf({ referral: "No" })).toBe(0);
+  });
+});
+
+describe("dashboard start year", () => {
+  it("opens on this year, next year or a fixed year", () => {
+    expect(startYearOf(cleanStartYear(undefined), "2026-12-12")).toBe(2026);
+    expect(startYearOf(cleanStartYear("next"), "2026-12-12")).toBe(2027);
+    expect(startYearOf(cleanStartYear(2025), "2027-03-01")).toBe(2025);
+    expect(cleanStartYear("junk")).toBe("current");
   });
 });

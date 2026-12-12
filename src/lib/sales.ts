@@ -286,6 +286,16 @@ export function relayoutDashboard(cards: DashCard[]): DashCard[] {
   return [...out, ...cards.filter((c) => !DASH_LAYOUT.some(([k]) => k === c.kind))];
 }
 /** A saved dashboard → known cards and sizes (max 40); nothing usable saved → the default layout. */
+/** Which year the dashboard opens on (owner request 2026-12-12): "current" follows the calendar, "next" is the year
+ *  after, or a fixed year. */
+export type StartYear = "current" | "next" | number;
+export function cleanStartYear(v: unknown): StartYear {
+  if (v === "next") return "next";
+  if (typeof v === "number" && Number.isInteger(v) && v >= 2000 && v <= 2100) return v;
+  return "current";
+}
+export const startYearOf = (s: StartYear, today: string) => { const y = Number(today.slice(0, 4)); return s === "current" ? y : s === "next" ? y + 1 : s; };
+
 export function cleanDashboard(v: unknown): DashCard[] {
   if (!Array.isArray(v)) return DEFAULT_DASHBOARD;
   const seen = new Set<string>();

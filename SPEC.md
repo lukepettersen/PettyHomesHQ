@@ -759,7 +759,9 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
   sellers, Sale-to-list; tables: Every year, By lead source, By initial lead source (owner 2026-12-09: where the referral chain started; a sale with no initial source counts under its own source), By referral; charts include By initial lead source; charts: Volume / Sales / Net income by year,
   Month by month this year vs last, Volume by lead source; lists: Pending deals, Owed commissions), moves them (← →),
   sizes them (Small, Medium, Half width, Full width) and removes them (✕); Save / Cancel / "Start over with the usual
-  cards". Saved in AppSetting `sales.dashboard`. The usual cards: the six number tiles, Every year, By lead source,
+  cards". Saved in AppSetting `sales.dashboard`. **Open on** in Customize *(owner request 2026-12-12)*: the year the
+  dashboard opens on: This year (changes on Jan 1, the default), Next year, or Always a fixed year (AppSetting
+  `sales.startYear`); the Year dropdown still switches for a look. The usual cards: the six number tiles, Every year, By lead source,
   By referral. Charts show the numbers on hover. Each number tile also has **Below:** — what shows under the number:
   the usual line, % change vs last year, difference vs last year, last year's number, average per sale, % of volume,
   split %, number of sales, gross commission or nothing (only the choices that fit that tile).

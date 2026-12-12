@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type { SaleView } from "@/server/sales";
-import { breakdown, compareYears, dashboard, DEFAULT_SALE_COLUMNS, MONTHS, periodOf, SALE_COLUMNS, SOURCES, STATUS_LABEL, saleYears, summaryBy, type DashCard, type SaleColumn, type SummaryBy, type StatSale, type Totals, moneyFor } from "@/lib/sales";
+import { breakdown, compareYears, dashboard, DEFAULT_SALE_COLUMNS, MONTHS, periodOf, SALE_COLUMNS, SOURCES, STATUS_LABEL, saleYears, summaryBy, type DashCard, type StartYear, type SaleColumn, type SummaryBy, type StatSale, type Totals, moneyFor } from "@/lib/sales";
 import { Dashboard } from "./Dashboard";
 import { applyImportAction, deleteSaleAction, findPeopleAction, previewImportAction, resolveReviewAction, saveColumnsAction, saveSaleAction } from "./actions";
 
@@ -16,7 +16,7 @@ const day = (iso: string | null) => { if (!iso) return "—"; const [y, m, d] = 
 const stat = (rows: SaleView[]): StatSale[] => rows.map((r) => ({ status: r.status, side: r.side, closeDate: r.closeDate, source: r.source, referredFrom: r.referredFrom, price: r.price, listPrice: r.listPrice, gross: r.gross, net: r.net, commissionPaid: r.commissionPaid }));
 type Tab = "dashboard" | "summary" | "list" | "review" | "import";
 
-export function SalesApp({ rows, today, columns, cards }: { rows: SaleView[]; today: string; columns: SaleColumn[]; cards: DashCard[] }) {
+export function SalesApp({ rows, today, columns, cards, startYear }: { rows: SaleView[]; today: string; columns: SaleColumn[]; cards: DashCard[]; startYear: StartYear }) {
   const [tab, setTab] = useState<Tab>("dashboard");
   const review = rows.filter((r) => r.review?.length);
   const tabs: [Tab, string, number | null][] = [["dashboard", "Dashboard", null], ["summary", "Summary", null], ["list", "All sales", rows.length], ["review", "Review", review.length], ["import", "Import", null]];
@@ -35,7 +35,7 @@ export function SalesApp({ rows, today, columns, cards }: { rows: SaleView[]; to
         ))}
       </div>
       <div className="mt-3">
-        {tab === "dashboard" && <Dashboard rows={rows} today={today} cards={cards} />}
+        {tab === "dashboard" && <Dashboard rows={rows} today={today} cards={cards} startYear={startYear} />}
         {tab === "summary" && <Summary rows={rows} today={today} />}
         {tab === "list" && <SalesList rows={rows} today={today} columns={columns} />}
         {tab === "review" && <Review rows={review} />}

@@ -7,7 +7,7 @@ import { UserError } from "@/server/safe";
 import { dateFromIso, formatPhone, isoFromDate, todayCentral } from "@/lib/normalize";
 import {
   clientNameOf, commissionPctOf, contactNameFor, importKeyOf, streetOf, lenderLabel, matchSale, moneyFor, readSalesCsv, referralPctOf, sourceLabel,
-  cleanDashboard, relayoutDashboard, cleanSaleColumns, type ImportRow, type MatchPerson, type StatSale,
+  cleanDashboard, cleanStartYear, relayoutDashboard, cleanSaleColumns, type ImportRow, type MatchPerson, type StatSale,
 } from "@/lib/sales";
 
 // Sales (owner request 2026-11-22; SPEC.md §7.6). OWNER ONLY: every function here that reads or writes a sale's money,
@@ -356,10 +356,19 @@ export async function loadDashboard(user: SalesUser) {
   }
   return cards;
 }
-export async function saveDashboard(user: SalesUser, cards: unknown) {
+export async function saveDashboard(user: SalesUser, cards: unknown, startYear?: unknown) {
   ownerOnly(user);
   const value = cleanDashboard(cards);
   await db.appSetting.upsert({ where: { key: "sales.dashboard" }, update: { value }, create: { key: "sales.dashboard", value } });
+  if (startYear !== undefined) {
+    const y = cleanStartYear(startYear);
+    await db.appSetting.upsert({ where: { key: "sales.startYear" }, update: { value: y }, create: { key: "sales.startYear", value: y } });
+  }
+}
+/** The year the dashboard opens on (AppSetting `sales.startYear`). */
+export async function loadStartYear(user: SalesUser) {
+  ownerOnly(user);
+  return cleanStartYear((await db.appSetting.findUnique({ where: { key: "sales.startYear" } }))?.value ?? null);
 }
 
 /** Once (owner request 2026-11-26): contacts with no "Referred by" get it from their newest sale's "Referred from". */

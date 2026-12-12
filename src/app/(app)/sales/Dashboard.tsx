@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, createContext, useContext } from "react";
 import type { SaleView } from "@/server/sales";
 import { breakdown, byMonth, compareYears, dashboard, DASH_CARDS, DASH_SIZES, DEFAULT_DASHBOARD, MONTHS, periodOf, saleYears, STATUS_LABEL, SUBS_FOR, TILE_SUBS, totals,
-  type DashCard, type DashCardKind, type DashSize, type TileSub, type Period, type StatSale, type Totals, projections } from "@/lib/sales";
+  type DashCard, type DashCardKind, type DashSize, type TileSub, type Period, type StatSale, type Totals, type StartYear, projections, startYearOf } from "@/lib/sales";
 import { saveDashboardAction } from "./actions";
 
 // The owner's Sales dashboard (SPEC.md §7.6): cards the owner picks, orders and sizes with Customize (owner request 2026-11-22).
@@ -23,12 +23,13 @@ type Ctx = {
   p: ReturnType<typeof periodOf> & { year: number }; d: ReturnType<typeof dashboard>; cmp: ReturnType<typeof compareYears>; prev?: Totals & { year: number };
 };
 
-export function Dashboard({ rows, today, cards }: { rows: SaleView[]; today: string; cards: DashCard[] }) {
+export function Dashboard({ rows, today, cards, startYear }: { rows: SaleView[]; today: string; cards: DashCard[]; startYear: StartYear }) {
   const router = useRouter();
   const [kind, setKind] = useState<Period>("year");
   const all = useMemo(() => stat(rows), [rows]);
   const years = useMemo(() => saleYears(all, today), [all, today]); // a new year shows as soon as a sale is dated in it
-  const [year, setYear] = useState(Number(today.slice(0, 4)));
+  const [year, setYear] = useState(() => startYearOf(startYear, today));
+  const [opensOn, setOpensOn] = useState<StartYear>(startYear);
   const [editing, setEditing] = useState<DashCard[] | null>(null);
   const [adding, setAdding] = useState<DashCardKind | "">("");
   const [error, setError] = useState("");
@@ -43,7 +44,7 @@ export function Dashboard({ rows, today, cards }: { rows: SaleView[]; today: str
   const resize = (i: number, size: DashSize) => editing && setEditing(editing.map((c, k) => (k === i ? { ...c, size } : c)));
   const remove = (i: number) => editing && setEditing(editing.filter((_, k) => k !== i));
   const add = () => { if (!editing || !adding) return; setEditing([...editing, { id: `${adding}-${Date.now().toString(36)}`, kind: adding, size: DASH_CARDS[adding].size }]); setAdding(""); };
-  const save = (next: DashCard[]) => start(async () => { setError(""); const r = await saveDashboardAction(next); if (!r.ok) { setError(r.error); return; } setEditing(null); router.refresh(); });
+  const save = (next: DashCard[]) => start(async () => { setError(""); const r = await saveDashboardAction(next, opensOn); if (!r.ok) { setError(r.error); return; } setEditing(null); router.refresh(); });
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,9 +66,17 @@ export function Dashboard({ rows, today, cards }: { rows: SaleView[]; today: str
             {(Object.keys(DASH_CARDS) as DashCardKind[]).map((k) => <option key={k} value={k}>{DASH_CARDS[k].label} · {DASH_CARDS[k].about}</option>)}
           </select>
           <button type="button" className="btn text-sm" disabled={!adding} onClick={add}>Add</button>
+          <label className="flex items-center gap-1.5 text-sm font-semibold">Open on
+            <select className="input w-auto py-1 text-sm" aria-label="Year the dashboard opens on" value={String(opensOn)}
+              onChange={(e) => setOpensOn(e.target.value === "current" || e.target.value === "next" ? e.target.value : Number(e.target.value))}>
+              <option value="current">This year ({Number(today.slice(0, 4))}), changes on Jan 1</option>
+              <option value="next">Next year ({Number(today.slice(0, 4)) + 1})</option>
+              {[...new Set([Number(today.slice(0, 4)), ...years])].sort((a, b) => b - a).map((y) => <option key={y} value={y}>Always {y}</option>)}
+            </select>
+          </label>
           <span className="ml-auto flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary text-sm" disabled={pending} onClick={() => save(editing)}>Save</button>
-            <button type="button" className="btn text-sm" disabled={pending} onClick={() => { setEditing(null); setError(""); }}>Cancel</button>
+            <button type="button" className="btn text-sm" disabled={pending} onClick={() => { setEditing(null); setOpensOn(startYear); setError(""); }}>Cancel</button>
             <button type="button" className="btn text-sm muted" disabled={pending} onClick={() => setEditing(DEFAULT_DASHBOARD)}>Start over with the usual cards</button>
           </span>
           {error && <p role="alert" className="w-full text-sm text-bad">{error}</p>}
