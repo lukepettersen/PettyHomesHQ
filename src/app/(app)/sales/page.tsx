@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/auth";
-import { backfillSales, copyReferralsOnce, resyncSalesOnce, repairRotmanOnce, loadDashboard, loadSaleColumns, loadStartYear, loadOtherIncome, loadSales, todayIso } from "@/server/sales";
+import { backfillSales, copyReferralsOnce, resyncSalesOnce, repairRotmanOnce, loadDashboard, loadSaleColumns, loadStartYear, loadOtherIncome, loadSheetOtherIncomeOnce, loadSales, todayIso } from "@/server/sales";
 import { SalesApp } from "./SalesApp";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +13,6 @@ export default async function Page() {
   await copyReferralsOnce(user);
   await resyncSalesOnce(user);
   await repairRotmanOnce(user);
+  await loadSheetOtherIncomeOnce(user);
   return <SalesApp rows={await loadSales(user)} today={todayIso()} columns={await loadSaleColumns(user)} cards={await loadDashboard(user)} startYear={await loadStartYear(user)} other={await loadOtherIncome(user)} />;
 }

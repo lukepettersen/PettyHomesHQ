@@ -387,6 +387,29 @@ export async function saveOtherIncome(user: SalesUser, input: unknown) {
   return value;
 }
 
+/** Once (owner request 2026-12-13: "just add all of these except the 27,000"): fills Other income from the owner's
+ *  yearly sheet. Skipped when the table already has anything, so it never overwrites what the owner entered. */
+const SHEET_OTHER: OtherIncome = {
+  kinds: ["eXp Misc", "eXp Misc (EOY)", "Revenue Share", "EV Commission/Retainer", "ARG Q1", "ARG Q2", "ARG Q3", "ARG Q4", "Insurance"],
+  rows: [
+    { year: 2026, amounts: { "ARG Q1": 8894.21, "ARG Q2": 6000 } },
+    { year: 2025, amounts: { "Revenue Share": 2417, "ARG Q1": 8661.46, "ARG Q2": 3403.69, "ARG Q3": 22933.43, "ARG Q4": 18256.18, Insurance: 3000 } },
+    { year: 2024, amounts: { "EV Commission/Retainer": 2900, "ARG Q1": 4950, "ARG Q2": 7864.35, "ARG Q3": 13485.97, "ARG Q4": 11720.72 } },
+    { year: 2023, amounts: { "eXp Misc": 2413.96, "ARG Q1": 2541.25, "ARG Q2": 3218, "ARG Q3": 7369, "ARG Q4": 7766.98 } },
+    { year: 2022, amounts: { "eXp Misc": 2811.13, "eXp Misc (EOY)": 4443.75, "ARG Q1": 1500, "ARG Q2": 1500, "ARG Q3": 1500 } },
+    { year: 2021, amounts: { "eXp Misc": 1107, "eXp Misc (EOY)": 1056.69 } },
+    { year: 2020, amounts: { "eXp Misc": 845.8 } },
+    { year: 2019, amounts: { "eXp Misc": 1185.78, "EV Commission/Retainer": 6534, "ARG Q4": 300 } },
+  ],
+};
+export async function loadSheetOtherIncomeOnce(user: SalesUser) {
+  ownerOnly(user);
+  if (await db.appSetting.findUnique({ where: { key: "sales.otherIncome.loaded" } })) return;
+  await db.appSetting.create({ data: { key: "sales.otherIncome.loaded", value: true } });
+  if ((await loadOtherIncome(user)).rows.length) return;
+  await saveOtherIncome(user, SHEET_OTHER);
+}
+
 /** Once (owner request 2026-11-26): contacts with no "Referred by" get it from their newest sale's "Referred from". */
 export async function copyReferralsOnce(user: SalesUser): Promise<number> {
   ownerOnly(user);
