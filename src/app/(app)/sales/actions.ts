@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { guarded } from "@/server/safe";
-import { applySalesImport, deleteSale, ownerOnly, previewSalesImport, resolveReview, salePeopleOptions, saveDashboard, saveSale, saveSaleColumns } from "@/server/sales";
+import { applySalesImport, deleteSale, ownerOnly, previewSalesImport, resolveReview, salePeopleOptions, saveDashboard, saveOtherIncome, saveSale, saveSaleColumns } from "@/server/sales";
 
 // Sales tab (SPEC.md §7.6): OWNER ONLY. Every action checks it on the server (ownerOnly), whatever the page shows.
 const id = z.string().trim().min(1).max(40);
@@ -45,4 +45,8 @@ export async function saveDashboardAction(cards: unknown, startYear?: unknown) {
   const card = z.object({ id: z.string().max(40), kind: z.string().max(30), size: z.string().max(10), sub: z.string().max(20).optional() });
   const start = z.union([z.literal("current"), z.literal("next"), z.number().int().min(2000).max(2100)]).optional();
   return guarded(null, async (user) => { ownerOnly(user); await saveDashboard(user, z.array(card).max(40).parse(cards), start.parse(startYear)); revalidatePath("/sales"); });
+}
+export async function saveOtherIncomeAction(input: unknown) {
+  const v = z.object({ kinds: z.array(z.string().max(60)).max(30), rows: z.array(z.object({ year: z.number().int().min(1990).max(2100), amounts: z.record(z.string().max(60), money) })).max(200) });
+  return guarded(null, async (user) => { ownerOnly(user); const r = await saveOtherIncome(user, v.parse(input)); revalidatePath("/sales"); return r; });
 }

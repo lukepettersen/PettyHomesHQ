@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import type { SaleView } from "@/server/sales";
 import { breakdown, compareYears, dashboard, DEFAULT_SALE_COLUMNS, MONTHS, periodOf, SALE_COLUMNS, SOURCES, STATUS_LABEL, saleYears, summaryBy, type DashCard, type StartYear, type SaleColumn, type SummaryBy, type StatSale, type Totals, moneyFor } from "@/lib/sales";
 import { Dashboard } from "./Dashboard";
+import { OtherIncomeTab } from "./OtherIncome";
+import { otherByYear, type OtherIncome } from "@/lib/otherIncome";
 import { applyImportAction, deleteSaleAction, findPeopleAction, previewImportAction, resolveReviewAction, saveColumnsAction, saveSaleAction } from "./actions";
 
 // The owner's Sales tab (SPEC.md §7.6), modeled on the master file: Dashboard (SALES COMPARE), Summary (SUMMARY),
@@ -14,12 +16,12 @@ const $ = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const pct = (n: number) => `${n.toFixed(2)}%`;
 const day = (iso: string | null) => { if (!iso) return "—"; const [y, m, d] = iso.split("-"); return `${Number(m)}/${Number(d)}/${y.slice(2)}`; };
 const stat = (rows: SaleView[]): StatSale[] => rows.map((r) => ({ status: r.status, side: r.side, closeDate: r.closeDate, source: r.source, referredFrom: r.referredFrom, price: r.price, listPrice: r.listPrice, gross: r.gross, net: r.net, commissionPaid: r.commissionPaid }));
-type Tab = "dashboard" | "summary" | "list" | "review" | "import";
+type Tab = "dashboard" | "summary" | "list" | "review" | "other" | "import";
 
-export function SalesApp({ rows, today, columns, cards, startYear }: { rows: SaleView[]; today: string; columns: SaleColumn[]; cards: DashCard[]; startYear: StartYear }) {
+export function SalesApp({ rows, today, columns, cards, startYear, other }: { rows: SaleView[]; today: string; columns: SaleColumn[]; cards: DashCard[]; startYear: StartYear; other: OtherIncome }) {
   const [tab, setTab] = useState<Tab>("dashboard");
   const review = rows.filter((r) => r.review?.length);
-  const tabs: [Tab, string, number | null][] = [["dashboard", "Dashboard", null], ["summary", "Summary", null], ["list", "All sales", rows.length], ["review", "Review", review.length], ["import", "Import", null]];
+  const tabs: [Tab, string, number | null][] = [["dashboard", "Dashboard", null], ["summary", "Summary", null], ["list", "All sales", rows.length], ["review", "Review", review.length], ["other", "Other income", null], ["import", "Import", null]];
   return (
     <div className="mx-auto max-w-7xl px-4 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -36,7 +38,8 @@ export function SalesApp({ rows, today, columns, cards, startYear }: { rows: Sal
       </div>
       <div className="mt-3">
         {tab === "dashboard" && <Dashboard rows={rows} today={today} cards={cards} startYear={startYear} />}
-        {tab === "summary" && <Summary rows={rows} today={today} />}
+        {tab === "summary" && <Summary rows={rows} today={today} other={other} />}
+        {tab === "other" && <OtherIncomeTab other={other} />}
         {tab === "list" && <SalesList rows={rows} today={today} columns={columns} />}
         {tab === "review" && <Review rows={review} />}
         {tab === "import" && <Import />}
@@ -45,14 +48,17 @@ export function SalesApp({ rows, today, columns, cards, startYear }: { rows: Sal
   );
 }
 
-type SumKey = "key" | "deals" | "pending" | "volume" | "avgPrice" | "listVolume" | "netPct" | "gross" | "grossPct" | "net" | "splitPct";
-type SumRow = Totals & { pending: number; pendingVolume: number };
+type SumKey = "key" | "deals" | "pending" | "volume" | "avgPrice" | "listVolume" | "netPct" | "gross" | "grossPct" | "net" | "splitPct" | "other" | "income";
+type SumRow = Totals & { pending: number; pendingVolume: number; other: number; income: number };
 const SUM_COLS: [SumKey, string, boolean][] = [["key", "", false], ["deals", "Deals", false], ["pending", "Pending", false], ["volume", "Volume", false], ["avgPrice", "Avg sale price", false], ["listVolume", "List price", true],
   ["netPct", "Sale/list", true], ["gross", "Gross commission", false], ["grossPct", "Gross %", false], ["net", "Commission", false], ["splitPct", "Split %", false]];
+// Other income (Sales → Other income) is by year only, so these two show on the Total table when showing by year.
+const OTHER_COLS: [SumKey, string, boolean][] = [["other", "Other income", false], ["income", "Total income", false]];
 const BY_LABEL: Record<SummaryBy, string> = { year: "Year", quarter: "Quarter", month: "Month" };
 
 /** The master file's SUMMARY tab, by year, quarter or month; click a heading to sort (the total row stays last). */
-function Summary({ rows, today }: { rows: SaleView[]; today: string }) {
+function Summary({ rows, today, other }: { rows: SaleView[]; today: string; other: OtherIncome }) {
+  const otherYears = useMemo(() => otherByYear(other), [other]);
   const all = useMemo(() => stat(rows), [rows]);
   const years = useMemo(() => saleYears(all, today), [all, today]); // every year with a sale, pending included
   const [by, setBy] = useState<SummaryBy>("year");
@@ -62,8 +68,12 @@ function Summary({ rows, today }: { rows: SaleView[]; today: string }) {
   const pickBy = (b: SummaryBy) => { setBy(b); if (b !== "year" && !onlyYear) setOnlyYear(Number(today.slice(0, 4))); if (b === "year") setOnlyYear(0); };
   const show = (k: SumKey, y: SumRow) => k === "pending" ? (y.pending ? `${y.pending} · ${$(y.pendingVolume)}` : "—") : k === "deals" ? y.deals : k === "netPct" || k === "grossPct" ? pct(y[k]) : k === "splitPct" ? `${Math.round(y.splitPct)}%` : k === "key" ? "" : $(y[k]);
   const table = (title: string, side?: "buyer" | "seller") => {
-    const s = summaryBy(all, by, side, onlyYear || undefined);
-    const cols = SUM_COLS.filter(([, , sideOnly]) => !sideOnly || side);
+    const raw = summaryBy(all, by, side, onlyYear || undefined);
+    const withOther = !side && by === "year" && otherYears.size > 0;
+    const o = (y: number) => withOther ? otherYears.get(y) ?? 0 : 0;
+    const otherTotal = withOther ? [...otherYears].filter(([y]) => !onlyYear || y === onlyYear).reduce((t, [, n]) => t + n, 0) : 0;
+    const s = { rows: raw.rows.map((y) => ({ ...y, other: o(Number(y.key)), income: y.net + o(Number(y.key)) })), total: { ...raw.total, other: otherTotal, income: raw.total.net + otherTotal } };
+    const cols = [...SUM_COLS.filter(([, , sideOnly]) => !sideOnly || side), ...(withOther ? OTHER_COLS : [])];
     const list = [...s.rows].sort((a, b) => { const c = sort.key === "key" ? a.key.localeCompare(b.key) : a[sort.key] - b[sort.key]; return sort.desc ? -c : c; });
     const totalLabel = onlyYear ? `${onlyYear} TOTAL` : "CAREER";
     return (

@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { Prisma } from "@/generated/prisma/client";
 import { logActivity } from "@/server/activity";
 import { UserError } from "@/server/safe";
+import { cleanOther, type OtherIncome } from "@/lib/otherIncome";
 import { dateFromIso, formatPhone, isoFromDate, todayCentral } from "@/lib/normalize";
 import {
   clientNameOf, commissionPctOf, contactNameFor, importKeyOf, streetOf, lenderLabel, matchSale, moneyFor, readSalesCsv, referralPctOf, sourceLabel,
@@ -369,6 +370,21 @@ export async function saveDashboard(user: SalesUser, cards: unknown, startYear?:
 export async function loadStartYear(user: SalesUser) {
   ownerOnly(user);
   return cleanStartYear((await db.appSetting.findUnique({ where: { key: "sales.startYear" } }))?.value ?? null);
+}
+
+/** Other income by year (AppSetting `sales.otherIncome`; SPEC.md §7.6). Owner only, like everything on the Sales tab. */
+export async function loadOtherIncome(user: SalesUser): Promise<OtherIncome> {
+  ownerOnly(user);
+  return cleanOther((await db.appSetting.findUnique({ where: { key: "sales.otherIncome" } }))?.value ?? null);
+}
+export async function saveOtherIncome(user: SalesUser, input: unknown) {
+  ownerOnly(user);
+  const before = await loadOtherIncome(user);
+  const value = cleanOther(input);
+  await db.appSetting.upsert({ where: { key: "sales.otherIncome" }, update: { value }, create: { key: "sales.otherIncome", value } });
+  // No dollar amounts in the activity log: it isn't owner-only.
+  await logActivity(user.id, "update", "setting", "sales.otherIncome", `Other income: ${before.rows.length} → ${value.rows.length} years, ${value.kinds.length} columns`);
+  return value;
 }
 
 /** Once (owner request 2026-11-26): contacts with no "Referred by" get it from their newest sale's "Referred from". */

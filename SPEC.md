@@ -776,6 +776,7 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
 - **New years appear automatically** *(owner request 2026-11-25)*: every year that has a sale dated in it, closed or
   pending, shows everywhere (Summary rows, the Years and Year pickers, Every year, All sales' year filter). Summary
   and Every year have a **Pending** column (count · volume), so a year with only pending sales still shows.
+- **Other income** *(owner request 2026-12-12)*: a Sales tab for money that isn't a sale's commission (revenue share, ARG checks, retainers, misc, insurance), by year, in columns the owner names, laid out like the yearly sheet. "Paste from your sheet" fills it from copied Google Sheet rows (heading row starting YEAR; Commission and TOTAL columns and the CAREER row are left out; a repeated heading gets the text above it). Save/Cancel. Summary's Total table, shown by year, adds Other income and Total income (Commission + Other income) so it matches the sheet's TOTAL. Stored in AppSetting `sales.otherIncome`; owner only on the server; the activity log row has no dollar amounts.
 - **Summary**: per year, Total / Buyer / Seller (deals, volume, average price, gross, gross %, net, split) plus Career,
   like the master file's SUMMARY tab. Closed sales only. **Show by** Year / Quarter / Month, and **Years**: every
   year or one year (Quarter and Month start on this year; the total row reads "2026 TOTAL", or CAREER for every year).
