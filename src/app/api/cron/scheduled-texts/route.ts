@@ -11,6 +11,7 @@ import { sendDueOpenAlerts } from "@/server/eventAlerts";
 import { resyncRemindersOnce } from "@/server/events";
 import { dedupeShowingsOnce } from "@/server/showings";
 import { heartbeat } from "@/server/errorReports";
+import { sendDuePushes } from "@/server/push";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,8 @@ export async function POST(req: Request) {
   const bulk = await run("mass emails", () => sendBulkJobs()), bulkTexts = await run("mass texts", () => sendBulkTexts());
   const digest = await run("weekly deadlines email", () => sendDueDigest());
   const openGames = await run("open-game emails", () => sendDueOpenAlerts());
+  const pushes = await run("phone notifications", () => sendDuePushes());
   const gmail = await run("Gmail", syncGmail);
   const calendar = await run("Google Calendar deletes", () => pullCalendarDeletes());
-  return Response.json({ sent, auto, emails, asks, bulk, bulkTexts, digest, openGames, gmail, calendar });
+  return Response.json({ sent, auto, emails, asks, bulk, bulkTexts, digest, openGames, pushes, gmail, calendar });
 }

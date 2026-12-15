@@ -46,6 +46,7 @@ model User {
   tasksCreated    Task[]          @relation("TaskCreator")
   notifications   Notification[]  @relation("NotificationTo")
   notificationsBy Notification[]  @relation("NotificationFrom")
+  pushDevices     PushDevice[]
   textNumber      String?         @unique // their Twilio texting number, +16125550100 (Admin → Integrations; owner 2026-10-20: one number each)
   forwardTo       String? // calls to their texting number ring this cell; empty = missed call only
   textsSent       TextMessage[]   @relation("TextSender")
@@ -1073,4 +1074,19 @@ model ErrorReport {
 
   @@index([createdAt])
   @@index([digest])
+}
+
+// Phone notifications (owner request 2026-12-15): one row per phone or computer that turned them on in My settings.
+model PushDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique // the push service address for this device (Apple, Google, Mozilla)
+  p256dh    String
+  auth      String
+  label     String   @default("") // "iPhone", "Mac · Chrome"
+  createdAt DateTime @default(now())
+  lastOkAt  DateTime?
+
+  @@index([userId])
 }

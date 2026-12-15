@@ -4,6 +4,8 @@ import { loadAlertPrefs, loadSoundPrefs } from "@/server/sounds";
 import { SoundsClient } from "./SoundsClient";
 import { AlertsClient } from "./AlertsClient";
 import { WhoseSettings } from "./WhoseSettings";
+import { PushClient } from "./PushClient";
+import { listDevices, loadPushPrefs } from "@/server/push";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const asked = (await searchParams).for;
   const target = team.find((t) => t.id === asked && t.id !== user.id) ?? null;
   const forId = target?.id ?? user.id;
-  const [prefs, alerts] = await Promise.all([loadSoundPrefs(forId), loadAlertPrefs(forId)]);
+  const [prefs, alerts, push, devices] = await Promise.all([loadSoundPrefs(forId), loadAlertPrefs(forId), loadPushPrefs(forId), target ? Promise.resolve([]) : listDevices(user.id)]);
   const other = target ? target.name.split(" ")[0] : null;
   return (
     <div className="mx-auto max-w-2xl px-4 py-4">
@@ -31,6 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
           </div>
         </section>
       )}
+      <PushClient key={`p${forId}`} initial={push} devices={devices.map((d) => ({ id: d.id, endpoint: d.endpoint, label: d.label }))} forId={target?.id} who={other} />
       <SoundsClient key={`s${forId}`} initial={prefs} forId={target?.id} />
       <AlertsClient key={`a${forId}`} initial={alerts} forId={target?.id} who={other} />
     </div>

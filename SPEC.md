@@ -420,6 +420,20 @@ scrolls with it until its last card is on screen, then stays put while the middl
   agent's cell and office line as a group). One time, the showing checklists' automatic texts to the agent also got
   the owner added (group text), including ones already scheduled; change it in Admin → Checklists.
 
+### 6.6b Phone notifications *(owner request 2026-12-15)*
+
+- My settings → **Phone notifications**: HQ notifications on a phone's lock screen (or a computer's notification area),
+  even when HQ is closed (Web Push). On iPhone, HQ must first be added to the Home Screen (Safari → Share → Add to Home
+  Screen) and opened from that icon; the box says so. **Turn on for this device** asks for permission; each device is
+  listed with **Turn off**; **Send a test**.
+- **Tasks not done**: a reminder at times the person picks (15-minute steps, 6:00am–10:00pm, up to 6; default 12:00pm and
+  4:00pm), every day or weekdays only. It lists their open tasks due today or earlier (count, overdue count, first three
+  titles); nothing is sent when there are none. Sent once per time per day, up to 15 minutes late if the timer was down.
+- **Also send**: task alarms (a timed task comes due) plus the same kinds as pop-up alerts, each on/off (defaults match
+  the pop-up defaults). Tapping a notification opens that page in HQ.
+- The owner can change a teammate's choices (`?for=`); devices are always the signed-in person's own.
+- HQ makes its own push keys once (stored encrypted); nothing to set up in Railway. Sent by the minute timer.
+
 ### 6.7 Events *(owner request 2026-11-21; replaces the Google Sheets and Forms used for client events)*
 
 - **Layout** *(owner request 2026-11-22: friendlier)*: the Events list shows a card per event (date block, next game,
