@@ -201,7 +201,7 @@ export function InfoCard(p: { id: string; name: string; addresses: AddressRow[];
   );
 }
 
-export function DetailsCard(p: { id: string; options: Options; stageId: string | null; sourceId: string | null; assignedToId: string | null; followUpDays: number | null; mailingName: string; legalNames: string; referredBy: string; referrerId: string | null; referrals: { id: string; name: string }[]; partnerType: string | null; company: string; kids: string }) {
+export function DetailsCard(p: { id: string; options: Options; stageId: string | null; sourceId: string | null; assignedToId: string | null; followUpDays: number | null; mailingName: string; legalNames: string; referredBy: string; referrerId: string | null; partnerType: string | null; company: string; kids: string }) {
   const o = p.options;
   const name = (list: { id: string; name: string }[], id: string | null) => list.find((x) => x.id === id)?.name;
   // Click one value to change just it, ✓ saves, ✕ cancels (like FUB, owner request 2026-10-28).
@@ -231,12 +231,6 @@ export function DetailsCard(p: { id: string; options: Options; stageId: string |
               onSave={(name, refId) => saveOne("referredBy", name, refId)} />
           : <InlineField key={f.k} label={f.label} shown={f.shown} value={current[f.k]} options={f.options} placeholder={f.placeholder}
           editing={openKey === f.k} onOpen={() => setOpenKey(f.k)} onClose={() => setOpenKey(null)} onSave={(v) => saveOne(f.k, v)} />)}
-        {p.referrals.length > 0 && (
-          <>
-            <dt className="muted">Referred</dt>
-            <dd className="py-1">{p.referrals.map((r, i) => <span key={r.id}>{i > 0 && ", "}<Link href={`/people/${r.id}`} className="font-semibold text-accent hover:underline">{r.name}</Link></span>)}</dd>
-          </>
-        )}
       </dl>
     </div>
   );

@@ -280,7 +280,7 @@ scrolls with it until its last card is on screen, then stays put while the middl
   the contact info card keeps Edit for the name and adding numbers, emails and addresses. **Referred by links to a
   contact** *(owner request 2026-12-10)*: typing searches your contacts; pick one and its name shows as a link to their
   page (and follows if they're renamed), ✎ changes it; ✓ saves a typed name for someone not in HQ (plain text, 🔗 to
-  link later). The person who referred them gets a **Referred** line listing everyone they referred. Existing names
+  link later). A **Referrals** tile on the right *(owner request 2026-12-16; replaces the Referred line in Details)* shows who referred this contact and everyone they referred, each a link; it's hidden when there are none (Referred by is still edited in Details). Existing names
   were linked when exactly one contact has that name; a sale's "Referred from" links the same way; combining contacts
   keeps the links (`Person.referredById`). **Admin → Contacts → Link referrals** links the old ones in bulk: every contact whose Referred by is
   still typed text, with HQ's suggested contact (same name, same names in another order, or one name inside the other,

@@ -30,6 +30,7 @@ import { FilesCard } from "./FilesCard";
 import { ShowingsCard } from "./ShowingsCard";
 import { EventsCard } from "./EventsCard";
 import { PastSalesCard } from "./PastSalesCard";
+import { ReferralsCard } from "./ReferralsCard";
 import { loadPersonSales } from "@/server/sales";
 import { loadPersonEvents, loadPersonWaitlists } from "@/server/events";
 import { loadShowings } from "@/server/showings";
@@ -151,7 +152,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           </div>
           <div className="order-4 flex min-w-0 flex-col gap-3">
             <DetailsCard id={p.id} options={options} stageId={p.stageId} sourceId={p.sourceId} assignedToId={p.assignedToId}
-              followUpDays={p.followUpDays} mailingName={p.mailingName ?? ""} legalNames={p.legalNames ?? ""} referredBy={p.referrer && !p.referrer.deletedAt ? p.referrer.name : p.referredBy ?? ""} referrerId={p.referrer && !p.referrer.deletedAt ? p.referrer.id : null} referrals={p.referrals} partnerType={p.partnerType} company={p.company ?? ""} kids={p.kids ?? ""} />
+              followUpDays={p.followUpDays} mailingName={p.mailingName ?? ""} legalNames={p.legalNames ?? ""} referredBy={p.referrer && !p.referrer.deletedAt ? p.referrer.name : p.referredBy ?? ""} referrerId={p.referrer && !p.referrer.deletedAt ? p.referrer.id : null} partnerType={p.partnerType} company={p.company ?? ""} kids={p.kids ?? ""} />
             {partnerDeals.length > 0 && <PartnerDeals deals={partnerDeals.map((d) => ({
               personId: d.pa.file.person.id, client: d.pa.file.person.name, address: d.pa.address, state: d.pa.state,
               role: (d.pa.side === "seller" ? sellerForm : buyerForm).find((s) => s.id === d.sectionId)?.name ?? d.sectionId,
@@ -175,6 +176,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           <PipelineCard fileForms={fileForms} personId={p.id} personName={p.name} files={files} contracts={contracts} statuses={fileStatuses} canSeeCommission={canSeeCommission} pendingAt={pendingAt} today={tasks.today} />
           <ShowingsCard rows={await loadShowings(p.id)} />
           <PastSalesCard rows={await loadPersonSales(p.id)} />
+          <ReferralsCard referredBy={p.referredBy ?? ""} referrer={p.referrer && !p.referrer.deletedAt ? { id: p.referrer.id, name: p.referrer.name } : null} referrals={p.referrals} />
           <EventsCard rows={await loadPersonEvents(p.id)} waits={await loadPersonWaitlists(p.id)} today={tasks.today} />
           <AppointmentsCard types={await loadApptTypes()} calendarConnected={!!(await calendarConnection())} fileForms={fileForms} personId={p.id} personName={p.name} appts={appts} today={tasks.today} phone={p.phones[0]?.number ?? ""} address={p.address ?? ""} hasEmail={p.emails.length > 0} clientEmails={p.emails.map((e) => ({ address: e.address, label: e.label }))}
             team={tasks.team.map((m) => m.name)} callTemplates={templates.filter((t) => ["phonecall", "buyerconsult", "sellerconsult", "anyconsult"].includes(t.trigger ?? "")).map((t) => ({ name: t.name, trigger: t.trigger!, steps: t.phases.reduce((n, ph) => n + ph.steps.length, 0) }))}
