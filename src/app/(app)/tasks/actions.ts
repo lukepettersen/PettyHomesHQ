@@ -11,11 +11,11 @@ import { loadDateTasks, loadTeam } from "@/server/tasks";
 import { isDueForTouch } from "@/lib/filters";
 import { advanceAfterDone, applyTemplate, contractAnchors, factsOf, loadTemplates, moveFile } from "@/server/automation";
 import { dateFromIso, isoFromDate, todayCentral } from "@/lib/normalize";
-import { canUnlink, categoryOf, longIso, nextDue, parseQuickAdd, parseTime, stripPersonWord, workdays, type Repeat } from "@/lib/tasks";
+import { canUnlink, categoryOf, validRepeat, longIso, nextDue, parseQuickAdd, parseTime, stripPersonWord, workdays, type Repeat } from "@/lib/tasks";
 
 const id = z.string().trim().min(1).max(200);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
-const repeatSchema = z.enum(["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"]).nullable();
+const repeatSchema = z.string().max(40).refine(validRepeat, "Pick how it repeats.").nullable();
 const kindSchema = z.enum(["task", "followup", "call", "text", "email", "showing", "closing", "other"]);
 const listName = z.string().trim().min(1, "Give the list a name").max(60);
 const timeSchema = z.string().trim().max(20).transform((v, ctx) => {
@@ -77,7 +77,7 @@ export async function completeTask(taskId: string) {
         const from = t.dueDate ? isoFromDate(t.dueDate) : isoFromDate(todayCentral());
         const n = await tx.task.create({
           data: {
-            title: t.title, notes: t.notes, kind: t.kind, dueDate: dateFromIso(nextDue(from, t.repeat as Repeat)), dueTime: t.dueTime, repeat: t.repeat, priority: t.priority,
+            title: t.title, notes: t.notes, kind: t.kind, dueDate: dateFromIso(nextDue(from, t.repeat)), dueTime: t.dueTime, repeat: t.repeat, priority: t.priority,
             subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []).map((s) => ({ ...(s as object), done: false })), listId: t.listId, personId: t.personId, assigneeId: t.assigneeId, createdById: user.id,
           },
         });

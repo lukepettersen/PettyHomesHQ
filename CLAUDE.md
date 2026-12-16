@@ -90,7 +90,7 @@ Current phase: **1**. Done: Phase 0; piece 1 (People list, Add person, contact p
 - `src/server/permissions.ts` — permission keys and default roles
 - `src/server/db.ts` — Prisma client (pg adapter); generated client in `src/generated/` (gitignored)
 - `src/proxy.ts` — redirects signed-out users to /login
-- `src/lib/tasks.ts` — task rules: lists, quick-add parser, repeats, Important dates (unit tested)
+- `src/lib/tasks.ts` — task rules: lists, quick-add parser, repeats, Important dates (unit tested); custom repeats ("C:" codes in `Task.repeat`: weekdays, day of month, 2nd Tuesday, every N) in `src/lib/repeat.ts` (tested), picker `src/app/(app)/tasks/RepeatPicker.tsx`
 - `src/server/tasks.ts` — loads the Tasks board and a person's tasks; actions in `src/app/(app)/tasks/actions.ts`
 - `prisma/schema.prisma`, `prisma/migrations/`, `prisma/seed.ts`, `prisma.config.ts`
 - `src/server/safe.ts` — `guarded(permission, fn)` wraps every server action (session, permission, friendly errors)

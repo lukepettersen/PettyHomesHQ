@@ -1,10 +1,14 @@
 // Task rules from SPEC.md §9, kept pure so they can be unit tested (tasks.test.ts).
 // Dates are ISO "YYYY-MM-DD" strings for Central-time calendar days.
 import { splitCouple } from "@/lib/normalize";
+import { nextByRule, parseRule, ruleLabel } from "@/lib/repeat";
 
 export type Repeat = "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "QUARTERLY" | "YEARLY";
 export const REPEATS: [Repeat, string][] = [["DAILY", "Daily"], ["WEEKLY", "Weekly"], ["BIWEEKLY", "Every other week"], ["MONTHLY", "Monthly"], ["QUARTERLY", "Quarterly"], ["YEARLY", "Yearly"]]; // Quarterly: every 3 months (owner request 2026-11-01)
-export const repeatLabel = (r: string | null | undefined) => REPEATS.find(([k]) => k === r)?.[1] ?? "";
+/** "Weekly", or a custom repeat's own words ("Monthly on the 15th"). */
+export const repeatLabel = (r: string | null | undefined) => { const c = parseRule(r); return c ? ruleLabel(c) : REPEATS.find(([k]) => k === r)?.[1] ?? ""; };
+/** A repeat that can be saved: one of REPEATS or a custom code (src/lib/repeat.ts). */
+export const validRepeat = (r: string) => REPEATS.some(([k]) => k === r) || parseRule(r) !== null;
 
 export const PRIORITIES = ["None", "Low", "Medium", "High"];
 
@@ -38,7 +42,9 @@ function addMonths(iso: string, n: number): string {
 }
 
 /** The next due date after completing a repeating task. */
-export function nextDue(iso: string, repeat: Repeat): string {
+export function nextDue(iso: string, repeat: Repeat | string): string {
+  const custom = parseRule(repeat);
+  if (custom) return nextByRule(iso, custom);
   switch (repeat) {
     case "DAILY": return addDays(iso, 1);
     case "WEEKLY": return addDays(iso, 7);
@@ -46,6 +52,7 @@ export function nextDue(iso: string, repeat: Repeat): string {
     case "MONTHLY": return addMonths(iso, 1);
     case "QUARTERLY": return addMonths(iso, 3);
     case "YEARLY": return addMonths(iso, 12);
+    default: return addMonths(iso, 1);
   }
 }
 

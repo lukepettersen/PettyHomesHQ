@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import type { ListRow, TaskRow, TeamMember } from "@/server/tasks";
-import { canUnlink, REPEATS, type Subtask } from "@/lib/tasks";
+import { canUnlink, type Subtask } from "@/lib/tasks";
+import { RepeatPicker } from "./RepeatPicker";
 import { deleteTask, updateTask } from "./actions";
 import { CheckButton, PersonLink } from "./parts";
 import { DraftModal } from "./DraftModal";
@@ -96,10 +97,8 @@ export function TaskDetail({ task, lists, team, onClose, onToggle, onDirty, onSa
         <span className="text-xs font-semibold muted">Time</span>
         <TimeSelect label="Time" allowNone className={field} value={d.time} onChange={(x) => set({ time: x })} />
         <label htmlFor="d-repeat" className="text-xs font-semibold muted">Repeat</label>
-        <select id="d-repeat" className={field} value={d.repeat} onChange={(e) => set({ repeat: e.target.value })}>
-          <option value="">Never</option>
-          {REPEATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
+        <RepeatPicker value={d.repeat} due={d.due} field={field} today={new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" })}
+          onChange={(repeat, due) => set({ repeat, due })} />
         <label htmlFor="d-list" className="text-xs font-semibold muted">List</label>
         <select id="d-list" className={field} value={d.listId} onChange={(e) => set({ listId: e.target.value })}>
           <option value="">None (sorted automatically)</option>
