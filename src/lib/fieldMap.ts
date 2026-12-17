@@ -61,7 +61,7 @@ export const HQ_FIELDS: HqField[] = [
   { key: "consult", label: "Consult date", group: "Dates", types: ["date"], on: ["buyerFile", "listingFile"], uses: ["Checklists (consult steps)"] },
   { key: "repExpires", label: "Buyer rep expires", group: "Dates", types: ["date"], on: ["buyerFile"], uses: ["Pipeline card (Rep expires)"] },
   { key: "photos", label: "Photos scheduled", group: "Dates", types: ["date"], on: ["listingFile"], uses: ["Pipeline card (Photos)"] },
-  { key: "active", label: "Active date", group: "Dates", types: ["date"], on: ["listingFile"], uses: ["Pipeline card (days on market)", "Filled in when the listing moves to Active"] },
+  { key: "active", label: "Active date", group: "Dates", types: ["date"], on: ["listingFile"], uses: ["Filled in when the listing moves to Active"] },
 
   { key: "lenderName", label: "Lender name", group: "People", types: TEXT, on: PA, uses: ["Sales lender", "Merge field {lender_name}"] },
   { key: "lenderCompany", label: "Lender company", group: "People", types: TEXT, on: PA, uses: ["Sales lender (when there's no name)"] },

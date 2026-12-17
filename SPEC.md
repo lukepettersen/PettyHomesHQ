@@ -613,7 +613,7 @@ scrolls with it until its last card is on screen, then stays put while the middl
   more than 6 stages): cards are trimmed to one line each (name, then the next task and date; hover for the whole
   text); on a phone they stack; every card shows (owner request 2026-11-24; no "+N more"). Column
   headers show the count, and the dollar total only when there is one.
-- Compact cards: client (sellers: the address, then the client and days on market) with a health dot (on track /
+- Compact cards: client (sellers: the address, then the client; days on market removed, owner request 2026-12-17) with a health dot (on track /
   something overdue / behind), then the next task (red when late) with assignee initials. Deal notes show on hover.
 - Clients under contract appear only on Under Contract/Pending (both sides together), not on
   Buyers/Sellers.

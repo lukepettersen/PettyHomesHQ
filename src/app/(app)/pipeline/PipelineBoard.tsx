@@ -122,13 +122,13 @@ function Next({ n, today, assignees = [] }: { n: { title: string; due: string | 
   );
 }
 
-/** A compact card: name and health dot, then (sellers) who / days on market, then the next task (owner-approved 2026-10-28). */
+/** A compact card: name and health dot, then (sellers) who (days on market removed, owner request 2026-12-17), then the next task (owner-approved 2026-10-28). */
 function Card({ card, today, picks, types, onDrag }: { card: PipelineCard; today: string; picks: CardLineChoice[]; types: Record<string, string>; onDrag: (on: boolean) => void }) {
   const title = card.kind === "buyer" ? card.personName : (card.address ?? "Listing").split(",")[0];
   const i = card.info;
   const sub = card.kind === "buyer"
     ? (i.repExpires ? `Rep expires ${shortDay(i.repExpires)}` : "")
-    : [card.personName, card.status === "Active" && i.active ? `${Math.max(0, diffDays(today, i.active))} days on market` : i.photos ? `Photos ${shortDay(i.photos)}` : ""].filter(Boolean).join(" · ");
+    : [card.personName, i.photos && card.status !== "Active" ? `Photos ${shortDay(i.photos)}` : ""].filter(Boolean).join(" · ");
   return (
     <Link href={`/people/${card.personId}?from=pipeline`} title={card.notes ? `Deal notes: ${card.notes}` : undefined} draggable
       onDragStart={(e) => { e.dataTransfer.setData("text/hq-file", card.id); e.dataTransfer.effectAllowed = "move"; onDrag(true); }} onDragEnd={() => onDrag(false)}
