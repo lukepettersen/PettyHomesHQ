@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { RichBox } from "@/components/RichBox";
-import { AttachFiles, type Attached } from "@/components/AttachFiles";
+import { AttachFiles, withTemplateFiles, type Attached } from "@/components/AttachFiles";
 import { EmailPreview } from "@/components/EmailPreview";
 import { TemplateSearch, useSlashTemplates } from "@/components/TemplateSearch";
 import { Modal } from "@/components/Modal";
@@ -14,7 +14,7 @@ import { toPlain } from "@/lib/email";
 import { AddRecipient, ExtraChips, PartyChecks, type Extra } from "@/components/AddRecipient";
 import { ScheduleEmail, ScheduleText } from "@/components/ScheduleText";
 
-type Draft = { kind: "email" | "text"; templateId: string | null; stepMessage: string | null; templates: { id: string; name: string }[]; to: string[]; subject: string; body: string; missing: string[]; personId: string | null; sendsFrom: string | null; textBlocked: string | null; suggest: Extra[];
+type Draft = { kind: "email" | "text"; templateId: string | null; stepMessage: string | null; templates: { id: string; name: string }[]; to: string[]; subject: string; body: string; missing: string[]; attachments: Attached[]; personId: string | null; sendsFrom: string | null; textBlocked: string | null; suggest: Extra[];
   copyIn: { name: string; value: string } | null; groups: boolean; phoneNames: { value: string; name: string }[] };
 
 /** Draft email / Draft text: the filled-in template to review, then copy or open in the email app. */
@@ -50,6 +50,7 @@ export function DraftModal({ taskId, onClose }: { taskId: string; onClose: () =>
   const router = useRouter();
   const canSend = !!(d && d.kind === "email" && d.sendsFrom && d.personId);
   const [files, setFiles] = useState<Attached[]>([]); // attachments (owner request 2026-11-25)
+  const [tplKeys, setTplKeys] = useState<string[]>([]); // the picked template's own files (owner request 2026-12-17)
   const canText = !!(d && d.kind === "text" && !d.textBlocked && d.personId && d.to.length);
   const text = () => start(async () => {
     setError("");
@@ -77,6 +78,7 @@ export function DraftModal({ taskId, onClose }: { taskId: string; onClose: () =>
     const r = await getDraft({ taskId, templateId });
     if (!r.ok) { setError(r.error); return; }
     setD(r.data as Draft); setSubject(r.data!.subject); setBody(r.data!.body); setError("");
+    setFiles((f) => withTemplateFiles(f, tplKeys, r.data!.attachments)); setTplKeys(r.data!.attachments.map((a) => a.key));
   });
   useEffect(() => { load(); }, [taskId]); // eslint-disable-line react-hooks/exhaustive-deps
   const copy = async () => {

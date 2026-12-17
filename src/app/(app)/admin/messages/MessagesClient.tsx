@@ -8,9 +8,10 @@ import { toHtml } from "@/lib/email";
 import { RichBox, type RichHandle } from "@/components/RichBox";
 import { deleteMessageTemplate, moveMessageTemplate, saveMessageTemplate } from "./actions";
 import { FolderList } from "@/components/FolderList";
+import { AttachFiles, type Attached } from "@/components/AttachFiles";
 
 type Kind = "email" | "text";
-export type Msg = { id: string | null; kind: Kind; name: string; folder: string; subject: string; body: string };
+export type Msg = { id: string | null; kind: Kind; name: string; folder: string; subject: string; body: string; attachments: Attached[] };
 
 export function MessagesClient({ templates, initialKind, initialId, fields, fixedKind }: { templates: Msg[]; initialKind: Kind; initialId: string | null; fields: MergeField[]; fixedKind?: boolean }) {
   const router = useRouter();
@@ -40,7 +41,7 @@ export function MessagesClient({ templates, initialKind, initialId, fields, fixe
           onSelect={(id) => guard(() => { setDraftNew(null); setSelId(id); url(kind, id); })} onFolderChange={setFolder}
           canMove={(id) => (dirty && id === selId ? "Save or discard your changes first." : null)}
           onMove={async (id, f) => { const r = await moveMessageTemplate({ id, folder: f }); if (r.ok) router.refresh(); return r.ok ? { ok: true } : r; }}
-          top={<button type="button" className="btn btn-primary" onClick={() => guard(() => { setDraftNew({ id: null, kind, name: "", folder: folder ?? "", subject: "", body: "" }); setSelId(null); })}>+ New {kind} template</button>} />
+          top={<button type="button" className="btn btn-primary" onClick={() => guard(() => { setDraftNew({ id: null, kind, name: "", folder: folder ?? "", subject: "", body: "", attachments: [] }); setSelId(null); })}>+ New {kind} template</button>} />
         <div className="min-w-0">
           {sel ? <Editor key={`${sel.id ?? "new"}:${sel.folder}`} t={sel} fields={fields} folders={folders} onDirty={setDirty} onSaved={(id) => { setDraftNew(null); setSelId(id); url(kind, id); router.refresh(); }} onDeleted={() => { setSelId(null); router.refresh(); }} />
             : <div className="card p-6 muted">Pick a template, or create one with + New {kind} template.</div>}
@@ -89,6 +90,11 @@ function Editor({ t: initial, fields, folders, onDirty, onSaved, onDeleted }: { 
             <textarea ref={body} className="input min-h-48 font-normal" value={t.body} onChange={(e) => set({ body: e.target.value })} />
           </label>
         )}
+        {t.kind === "email" && (
+          <div className="label">Attachments <span className="text-xs font-normal muted">go with every email sent from this template</span>
+            <AttachFiles files={t.attachments} onChange={(f) => set({ attachments: f })} />
+          </div>
+        )}
         <div>
           <span className="text-xs font-semibold muted">Insert a merge field (every question on your forms is one):</span>
           {[...new Set(fields.map((f) => f.group))].map((g) => (
@@ -113,6 +119,7 @@ function Editor({ t: initial, fields, folders, onDirty, onSaved, onDeleted }: { 
       <section className="card p-4">
         <h2 className="font-bold">Preview <span className="text-sm font-normal muted">with sample details</span></h2>
         {t.kind === "email" && <p className="mt-2 text-sm"><b>Subject:</b> {subj.text || <span className="muted">(none)</span>}</p>}
+        {t.kind === "email" && t.attachments.length > 0 && <p className="mt-1 text-sm"><b>Attached:</b> {t.attachments.map((a) => `📎 ${a.name}`).join("  ")}</p>}
         {t.kind === "email" && preview.text
           // toHtml escapes everything typed and only adds bold, links and lists, so this is safe to show.
           ? <div className="mt-2 rounded-md bg-sunken p-3 text-sm [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5" dangerouslySetInnerHTML={{ __html: toHtml(preview.text) }} />

@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { Modal } from "@/components/Modal";
 import { RichBox } from "@/components/RichBox";
 import { TemplateSearch } from "@/components/TemplateSearch";
-import { AttachFiles, type Attached } from "@/components/AttachFiles";
+import { AttachFiles, withTemplateFiles, type Attached } from "@/components/AttachFiles";
 import { toHtml } from "@/lib/email";
 import { bulkEmailStatus, prepareBulkEmail, previewBulkEmail, startBulkEmail, stopBulkEmail } from "./bulkEmailActions";
 
-type Prep = { recipients: { personId: string; name: string }[]; skipped: { noEmail: number; optedOut: number; shared: number }; notSent: { name: string; why: string }[]; sendsFrom: string | null; kinds: string[]; address: string; templates: { id: string; name: string; subject: string; body: string }[] };
+type Prep = { recipients: { personId: string; name: string }[]; skipped: { noEmail: number; optedOut: number; shared: number }; notSent: { name: string; why: string }[]; sendsFrom: string | null; kinds: string[]; address: string; templates: { id: string; name: string; subject: string; body: string; attachments: Attached[] }[] };
 
 /**
  * People → select → Email (SPEC.md §6.2): a template or your own words with merge fields, a preview as one
@@ -27,6 +27,7 @@ export function BulkEmail({ ids: picked, onClose }: { ids: string[]; onClose: ()
   const [kind, setKind] = useState(""); // what kind of email: people unsubscribed from just this kind are skipped
   const [signature, setSignature] = useState(true);
   const [files, setFiles] = useState<Attached[]>([]);
+  const [tplKeys, setTplKeys] = useState<string[]>([]); // the picked template's own files
   const [preview, setPreview] = useState<{ name: string; subject: string; body: string; missing: string[] } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [progress, setProgress] = useState<{ total: number; done: number; sent: number; skipped: number; waiting: boolean; failed: { name: string; error: string }[]; finished: boolean; stopped: boolean } | null>(null);
@@ -41,6 +42,8 @@ export function BulkEmail({ ids: picked, onClose }: { ids: string[]; onClose: ()
     setTemplateId(id); setPreview(null); setConfirm(false);
     const t = prep?.templates.find((x) => x.id === id);
     if (t) { setSubject(t.subject); setBody(t.body); }
+    const add = t?.attachments ?? [];
+    setFiles((f) => withTemplateFiles(f, tplKeys, add)); setTplKeys(add.map((a) => a.key));
   };
   const showPreview = async () => {
     const first = prep!.recipients[0];

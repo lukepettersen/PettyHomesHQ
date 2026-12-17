@@ -8,7 +8,7 @@ import { logActivity } from "@/server/activity";
 import { mergeFor } from "@/server/merge";
 import { fill } from "@/lib/merge";
 import { completeTask } from "../tasks/actions";
-import { attachmentList, ATTACH_PREFIX, MAX_ATTACH_MB, MAX_ATTACH_TOTAL } from "@/server/attachments";
+import { attachmentList, templateAttachments, ATTACH_PREFIX, MAX_ATTACH_MB, MAX_ATTACH_TOTAL } from "@/server/attachments";
 import { getFile, putFile, storageConnected } from "@/server/storage";
 import { randomBytes } from "node:crypto";
 import { deliverEmail } from "@/server/emailSend";
@@ -25,7 +25,7 @@ export async function fillEmailTemplate(input: { personId: string; templateId: s
     if (!t) throw new UserError("That template was deleted.");
     const { values, label } = await mergeFor(user, v.personId);
     const subject = fill(t.subject, values), body = fill(t.body, values);
-    return { subject: subject.text, body: body.text, missing: [...new Set([...subject.missing, ...body.missing])].map(label) };
+    return { subject: subject.text, body: body.text, missing: [...new Set([...subject.missing, ...body.missing])].map(label), attachments: templateAttachments(t.attachments) };
   });
 }
 

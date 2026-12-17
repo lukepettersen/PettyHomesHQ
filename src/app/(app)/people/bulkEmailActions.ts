@@ -11,7 +11,7 @@ import { emailConnection } from "@/server/google";
 import { publicBase } from "@/server/twilio";
 import { fill } from "@/lib/merge";
 import { BULK_MAX } from "@/lib/bulkEmail";
-import { attachmentList, loadAttachments } from "@/server/attachments";
+import { attachmentList, loadAttachments, templateAttachments } from "@/server/attachments";
 import { loadEmailKinds } from "@/server/emailKinds";
 
 // Mass email from People (SPEC.md §6.2): one email per person from the connected Gmail, merge fields filled
@@ -37,13 +37,13 @@ export async function prepareBulkEmail(input: { ids: string[]; kind?: string }) 
     const kind = kinds.find((x) => x.toLowerCase() === (v.kind ?? "").toLowerCase());
     const [{ send, skipped, notSent }, templates, address, gmail] = await Promise.all([
       loadPeople(v.ids, kind),
-      db.messageTemplate.findMany({ where: { kind: "email" }, orderBy: [{ folder: "asc" }, { name: "asc" }], select: { id: true, name: true, folder: true, subject: true, body: true } }),
+      db.messageTemplate.findMany({ where: { kind: "email" }, orderBy: [{ folder: "asc" }, { name: "asc" }], select: { id: true, name: true, folder: true, subject: true, body: true, attachments: true } }),
       db.appSetting.findUnique({ where: { key: ADDRESS_KEY } }), emailConnection(user.id),
     ]);
     return {
       recipients: send.map((r) => ({ personId: r.personId, name: r.name })), skipped, notSent: notSent.map((x) => ({ name: x.name, why: x.why })), sendsFrom: gmail?.email ?? null, kinds,
       address: typeof address?.value === "string" ? address.value : "",
-      templates: templates.map((t) => ({ id: t.id, name: t.folder ? `${t.folder} · ${t.name}` : t.name, subject: t.subject, body: t.body })),
+      templates: templates.map((t) => ({ id: t.id, name: t.folder ? `${t.folder} · ${t.name}` : t.name, subject: t.subject, body: t.body, attachments: templateAttachments(t.attachments) })),
     };
   });
 }

@@ -572,6 +572,8 @@ model MessageTemplate {
   folder    String   @default("") // e.g. BPC, BUC, SPC, SUC, Leads
   subject   String   @default("") // email only
   body      String
+  // Files that go with every email sent from this template (owner request 2026-12-17): [{key,name,type,size}]
+  attachments Json   @default("[]")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

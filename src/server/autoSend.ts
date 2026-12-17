@@ -1,4 +1,5 @@
 import "server-only";
+import { loadAttachments, templateAttachments } from "@/server/attachments";
 import { canText } from "@/lib/texting";
 import { pickListingTemplate } from "@/lib/showingTime";
 import { db } from "@/server/db";
@@ -42,7 +43,7 @@ export async function autoMessage(t: { templateId: string | null; stepId: string
     : step?.message ? await db.messageTemplate.findFirst({ where: { kind: t.kind, name: { equals: step.message, mode: "insensitive" } } }) : null);
   if (!msg) return null;
   const { values, label } = await mergeFor(su, t.personId, { paId: t.paId, fileId: t.fileId, showingId: t.showingId });
-  return { body: fill(msg.body, values), subject: fill(msg.subject, values), label };
+  return { body: fill(msg.body, values), subject: fill(msg.subject, values), label, attachments: t.kind === "email" ? templateAttachments(msg.attachments) : [] };
 }
 
 /** The person an automatic step sends as: its "from" teammate, else whoever it's assigned to, else the owner. */
@@ -79,7 +80,7 @@ export async function sendDueAutoTasks(now = new Date()): Promise<number> {
       // The message: the step's template, filled in for this person and deal at send time.
       const filled = await autoMessage(t, su);
       if (!filled) throw new UserError("No message template is picked for this step (Admin → Checklists).");
-      const { body, subject } = filled;
+      const { body, subject, attachments } = filled;
       // Says which details are blank, so it's clear what to fill in (owner report 2026-11-02).
       const blank = [...new Set([...body.missing, ...(t.kind === "email" ? subject.missing : [])])].map(filled.label);
       if (blank.length) throw new UserError(`Not filled in for this person: ${blank.join(", ")}. Fill ${blank.length === 1 ? "it" : "them"} in, or send it by hand from the step.`);
@@ -108,9 +109,10 @@ export async function sendDueAutoTasks(now = new Date()): Promise<number> {
         if (r.numbers.length > 1 && (await groupReady())) await textNumbersAsGroup(sender, { numbers: r.numbers, body: body.text });
         else for (const n of r.numbers) await sendTextAs(sender, { personId: person.phones.some((x) => x.normalized === n) ? person.id : null, to: n, body: body.text, typed: true });
       } else {
-        const res = await sendGmail({ to: r.emails, subject: subject.text, body: body.text, signature: true, asUserId: sender.id });
+        const files = await loadAttachments(attachments); // the template's files (owner request 2026-12-17)
+        const res = await sendGmail({ to: r.emails, subject: subject.text, body: body.text, signature: true, attachments: files, asUserId: sender.id });
         if (!res.ok) throw new UserError(res.error);
-        await db.timelineEntry.create({ data: { personId: person.id, kind: "email", gmailId: res.id ? `${res.id}:${person.id}` : null, body: `To ${r.emails.join(", ")} · ${subject.text}\n\n${toPlain(body.text)}`, authorId: sender.id } });
+        await db.timelineEntry.create({ data: { personId: person.id, kind: "email", gmailId: res.id ? `${res.id}:${person.id}` : null, body: `To ${r.emails.join(", ")} · ${subject.text}\n\n${toPlain(body.text)}${files.length ? `\n\n📎 ${files.map((f) => f.name).join(", ")}` : ""}`, authorId: sender.id } });
         await db.person.update({ where: { id: person.id }, data: { lastContactAt: new Date() } });
       }
       await db.task.update({ where: { id: t.id }, data: { autoState: "sent", autoError: r.missing.length ? `Not sent to ${r.missing.join(", ")} (nothing on file)` : null, completedAt: new Date(), completedById: sender.id } });
