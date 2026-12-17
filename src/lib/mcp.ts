@@ -1,6 +1,7 @@
 // Claude app connector (owner request 2026-11-17): pure helpers, unit tested in mcp.test.ts.
 // HQ is a remote MCP server at /api/mcp; Claude signs in with OAuth (dynamic registration + PKCE), as the owner only.
 import { createHash } from "node:crypto";
+import { READ_TOOLS } from "@/lib/mcpRead";
 
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 export const SCOPE = "hq";
@@ -70,6 +71,8 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: { person_id: str("Contact id"), kind: { type: "string", enum: ["note", "call", "text"] }, body: str("The note") }, required: ["person_id", "body"] } },
   { name: "add_contact", title: "Add a contact", description: "Add a new contact to HQ. Returns the existing contact instead if that number or email is already in HQ.", annotations: write,
     inputSchema: { type: "object", properties: { name: str("Full name, or a couple: \"Jack & Adonis Smith\""), phone: str("Phone number, or \"\""), email: str("Email, or \"\"") }, required: ["name"] } },
+  // Read-only views of the pipeline, transactions, tasks, notes, contacts and listings (owner request 2026-12-17).
+  ...READ_TOOLS,
 ];
 
 /** Fills in the text assistant's required fields that the connector lets Claude leave out. */

@@ -1,4 +1,6 @@
 import "server-only";
+import { READ_TOOL_NAMES } from "@/lib/mcpRead";
+import { runReadTool } from "@/server/mcpRead";
 import { randomBytes } from "node:crypto";
 import { db } from "@/server/db";
 import { UserError } from "@/server/safe";
@@ -191,6 +193,8 @@ export async function callTool(user: { id: string; name: string }, name: string,
       const done = await answerConfirm(user, prep.confirmId, true);
       return say(done, !done.startsWith("✓"));
     }
+    // Read-only tools: they only read the database (src/server/mcpRead.ts).
+    if (READ_TOOL_NAMES.has(name)) return say((await runReadTool(name, a, user.id)) ?? `Unknown tool: ${name}`);
     const r = await runAssistantTool(user.id, name, a);
     return say(r.text);
   } catch (e) {

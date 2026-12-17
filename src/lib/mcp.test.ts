@@ -60,7 +60,8 @@ describe("tools", () => {
   });
   it("marks only reads as read-only", () => {
     const ro = TOOLS.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort();
-    expect(ro).toEqual(["find_people", "list_text_threads", "my_schedule", "person_details", "read_texts"]);
+    expect(ro).toEqual(["file_details", "find_people", "list_appointments", "list_contacts", "list_events", "list_listings", "list_notes", "list_sales", "list_showings",
+      "list_tasks", "list_text_threads", "list_transactions", "my_schedule", "person_details", "read_texts", "sales_pipeline", "transaction_details"]);
   });
   it("fills in what Claude leaves out, without overriding what it sent", () => {
     expect(withDefaults("add_task", { title: "Call", due: "2026-11-20" })).toEqual({ title: "Call", due: "2026-11-20", person_id: "", time: "", assignee: "", kind: "followup" });

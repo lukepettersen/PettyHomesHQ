@@ -1420,6 +1420,15 @@ HQ is a connector the owner adds in the Claude app (Settings → Connectors → 
   owner's HQ number, typed (so quiet hours don't hold it), as a group text with the owner's cell when group texts are
   on; STOP still blocks it. Texts send without asking first (owner decision 2026-11-17: Claude double-checks the contact, times and
   addresses, then sends when asked); text_me only ever goes to the owner's own cell.
+- **Read-only views (owner request 2026-12-17):** Claude can also read the rest of HQ. None of these create,
+  change or delete anything (a test checks the code has no writes): **sales_pipeline** (sellers and buyers by stage:
+  address, stage, list date, list price, days on market / in stage), **list_transactions** and
+  **transaction_details** (purchase agreements: side, price, key dates and their status, partners, form answers),
+  **list_tasks**, **list_notes** (notes, calls, texts, emails on the timeline), **list_contacts** (filter by stage,
+  source, tag, search), **list_listings**, **file_details** (a buyer or seller file with its answers),
+  **list_appointments**, **list_showings**, **list_events** and **list_sales**. Commission, BAC and Sales numbers are
+  included because the connector is owner only (re-checked on every call). Not included yet: the Whiteboard, the
+  contents of uploaded files, and the Events waitlist.
 - **Disconnect:** Admin → Integrations → Claude app → Disconnect (two-step) stops every token right away. Connecting and
   disconnecting are in the activity log.
 
