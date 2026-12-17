@@ -1427,6 +1427,13 @@ HQ is a connector the owner adds in the Claude app (Settings → Connectors → 
   owner's HQ number, typed (so quiet hours don't hold it), as a group text with the owner's cell when group texts are
   on; STOP still blocks it. Texts send without asking first (owner decision 2026-11-17: Claude double-checks the contact, times and
   addresses, then sends when asked); text_me only ever goes to the owner's own cell.
+- **Contact details (owner request 2026-12-17):** add_contact can also set stage, follow-up (every N days), assigned to
+  (default the owner), type (Client / sphere or a partner type) and address (street, city, state, zip; becomes the
+  mailing address). It still returns an existing contact unchanged when the phone or email is already in HQ.
+  **update_contact** changes only the fields sent: name, main phone, main email, stage, follow-up, assigned to, type,
+  mailing address (other addresses, phones and emails stay; a phone or email already on another contact is refused).
+  It never deletes a contact. Values must already exist in HQ (stages, follow-up options, teammates, types); otherwise
+  nothing is saved and the reply lists the choices. Saved like the contact page's Details, with an activity-log row.
 - **Read-only views (owner request 2026-12-17):** Claude can also read the rest of HQ. None of these create,
   change or delete anything (a test checks the code has no writes): **sales_pipeline** (sellers and buyers by stage:
   address, stage, list date, list price, days on market / in stage), **list_transactions** and

@@ -1,4 +1,6 @@
 import "server-only";
+import { applyContactChanges, checkContactFields } from "@/server/contactFields";
+import { changedList, hasChanges } from "@/lib/contactFields";
 import { READ_TOOL_NAMES } from "@/lib/mcpRead";
 import { runReadTool } from "@/server/mcpRead";
 import { randomBytes } from "node:crypto";
@@ -197,6 +199,25 @@ export async function callTool(user: { id: string; name: string }, name: string,
     if (READ_TOOL_NAMES.has(name)) {
       const out = (await runReadTool(name, a, user.id)) ?? `Unknown tool: ${name}`;
       return typeof out === "string" ? say(out) : { content: [{ type: "text", text: out.text }, { type: "image", ...out.image }] };
+    }
+    // Contact details (owner request 2026-12-17): checked against HQ's stages, follow-ups, team and types first.
+    if (name === "update_contact") {
+      const checked = await checkContactFields(a, true);
+      if ("error" in checked) return say(`Not changed: ${checked.error}`, true);
+      const r = await applyContactChanges(user.id, typeof a.person_id === "string" ? a.person_id.trim() : "", checked.changes, "with Claude");
+      return say(r.text, !r.ok);
+    }
+    if (name === "add_contact") {
+      const checked = await checkContactFields(a, false);
+      if ("error" in checked) return say(`Not added: ${checked.error}`, true);
+      const r = await runAssistantTool(user.id, name, a);
+      // Only a contact this call just added gets the extra fields; an existing one is returned as it is.
+      const added = r.answer.match(/^Added \(id ([\w-]+)\)\.$/);
+      if (!added) return say(r.text);
+      const text = `${r.text.replace(/\.$/, "")} (id ${added[1]}).`;
+      if (!hasChanges(checked.changes)) return say(text);
+      const done = await applyContactChanges(user.id, added[1], checked.changes, "with Claude");
+      return say(done.ok ? `${text} Set ${changedList(checked.changes)}.` : `${text} But: ${done.text}`, !done.ok);
     }
     const r = await runAssistantTool(user.id, name, a);
     return say(r.text);

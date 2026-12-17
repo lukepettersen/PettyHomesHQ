@@ -43,6 +43,14 @@ const str = (description: string) => ({ type: "string", description });
 type Tool = { name: string; title: string; description: string; inputSchema: object; annotations: { readOnlyHint: boolean; destructiveHint?: boolean; openWorldHint?: boolean } };
 const read = { readOnlyHint: true };
 const write = { readOnlyHint: false, destructiveHint: false };
+/** Contact Details the connector can set; values must already exist in HQ (owner request 2026-12-17). */
+const CONTACT_FIELDS = {
+  stage: str("Stage name as it is in HQ, e.g. \"FSBO\" (\"none\" clears it)"),
+  follow_up_days: { type: "number", description: "Follow up every N days; one of HQ's follow-up options, e.g. 7 (0 clears it)" },
+  assigned_to: str("Teammate's name (add_contact: the owner when left out)"),
+  type: str("\"Client / sphere\", or a partner type: Realtor, Lender, Title, Inspector, Transaction coordinator, Attorney, Other partner"),
+  address: { type: "object", description: "Mailing address", properties: { street: str("Street, with unit"), city: str("City"), state: str("2-letter state, e.g. MN"), zip: str("ZIP code") }, required: ["street"] },
+};
 
 /** What Claude can do in HQ. Names match the text assistant's where they share its code. */
 export const TOOLS: Tool[] = [
@@ -69,8 +77,11 @@ export const TOOLS: Tool[] = [
     }, required: ["title", "due"] } },
   { name: "add_note", title: "Add a note", description: "Log a note, call or text on a contact's timeline in HQ.", annotations: write,
     inputSchema: { type: "object", properties: { person_id: str("Contact id"), kind: { type: "string", enum: ["note", "call", "text"] }, body: str("The note") }, required: ["person_id", "body"] } },
-  { name: "add_contact", title: "Add a contact", description: "Add a new contact to HQ. Returns the existing contact instead if that number or email is already in HQ.", annotations: write,
-    inputSchema: { type: "object", properties: { name: str("Full name, or a couple: \"Jack & Adonis Smith\""), phone: str("Phone number, or \"\""), email: str("Email, or \"\"") }, required: ["name"] } },
+  { name: "add_contact", title: "Add a contact", description: "Add a new contact to HQ, optionally with their stage, follow-up, who it's assigned to, type and address. Returns the existing contact instead (unchanged) if that number or email is already in HQ; use update_contact to change it.", annotations: write,
+    inputSchema: { type: "object", properties: { name: str("Full name, or a couple: \"Jack & Adonis Smith\""), phone: str("Phone number, or \"\""), email: str("Email, or \"\""), ...CONTACT_FIELDS }, required: ["name"] } },
+  // Change a contact's details (owner request 2026-12-17). Only the fields sent change; it never deletes a contact.
+  { name: "update_contact", title: "Update a contact", description: "Change a contact's name, main phone, main email, stage, follow-up, assigned to, type or mailing address. Only the fields you send change; everything else stays. Never deletes a contact.", annotations: write,
+    inputSchema: { type: "object", properties: { person_id: str("Contact id from find_people"), name: str("New full name"), phone: str("New main phone number"), email: str("New main email"), ...CONTACT_FIELDS }, required: ["person_id"] } },
   // Read-only views of the pipeline, transactions, tasks, notes, contacts and listings (owner request 2026-12-17).
   ...READ_TOOLS,
 ];

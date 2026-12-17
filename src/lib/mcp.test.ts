@@ -63,6 +63,15 @@ describe("tools", () => {
     expect(ro).toEqual(["event_waitlist", "file_details", "find_people", "list_appointments", "list_contacts", "list_documents", "list_events", "list_listings", "list_notes", "list_sales", "list_showings",
       "list_tasks", "list_text_threads", "list_transactions", "my_schedule", "person_details", "read_document", "read_texts", "read_whiteboard", "sales_pipeline", "transaction_details"]);
   });
+  it("has update_contact, which needs a contact id and never deletes", () => {
+    const t = TOOLS.find((x) => x.name === "update_contact")!;
+    expect(t.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    expect((t.inputSchema as { required: string[] }).required).toEqual(["person_id"]);
+    const props = Object.keys((t.inputSchema as { properties: object }).properties);
+    expect(props).toEqual(["person_id", "name", "phone", "email", "stage", "follow_up_days", "assigned_to", "type", "address"]);
+    const add = Object.keys((TOOLS.find((x) => x.name === "add_contact")!.inputSchema as { properties: object }).properties);
+    expect(add).toEqual(["name", "phone", "email", "stage", "follow_up_days", "assigned_to", "type", "address"]);
+  });
   it("fills in what Claude leaves out, without overriding what it sent", () => {
     expect(withDefaults("add_task", { title: "Call", due: "2026-11-20" })).toEqual({ title: "Call", due: "2026-11-20", person_id: "", time: "", assignee: "", kind: "followup" });
     expect(withDefaults("add_note", { person_id: "p", body: "b", kind: "call" }).kind).toBe("call");
