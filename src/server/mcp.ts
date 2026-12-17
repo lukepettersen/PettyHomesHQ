@@ -1,4 +1,6 @@
 import "server-only";
+import { READ_TOOL_NAMES } from "@/lib/mcpRead";
+import { runReadTool } from "@/server/mcpRead";
 import { randomBytes } from "node:crypto";
 import { db } from "@/server/db";
 import { UserError } from "@/server/safe";
@@ -124,7 +126,7 @@ export async function disconnect(userId: string) {
 
 // ---------- Tools ----------
 
-type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
+type Text = { content: ({ type: "text"; text: string } | { type: "image"; data: string; mimeType: string })[]; isError?: boolean };
 const say = (text: string, isError = false): Text => ({ content: [{ type: "text", text }], ...(isError ? { isError } : {}) });
 
 async function myNumber(userId: string) {
@@ -190,6 +192,11 @@ export async function callTool(user: { id: string; name: string }, name: string,
       if (!prep.confirmId || prep.confirmKind !== "text") return say(`Not sent: ${prep.text}`, true);
       const done = await answerConfirm(user, prep.confirmId, true);
       return say(done, !done.startsWith("✓"));
+    }
+    // Read-only tools: they only read the database (src/server/mcpRead.ts).
+    if (READ_TOOL_NAMES.has(name)) {
+      const out = (await runReadTool(name, a, user.id)) ?? `Unknown tool: ${name}`;
+      return typeof out === "string" ? say(out) : { content: [{ type: "text", text: out.text }, { type: "image", ...out.image }] };
     }
     const r = await runAssistantTool(user.id, name, a);
     return say(r.text);
