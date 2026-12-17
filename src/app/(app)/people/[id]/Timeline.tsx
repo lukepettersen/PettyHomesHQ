@@ -1,5 +1,6 @@
 "use client";
 
+import { Linked } from "@/components/Linked";
 import { useRouter } from "next/navigation";
 import { threads } from "@/lib/timelineThreads";
 import { useRef, useState, useTransition } from "react";
@@ -241,7 +242,7 @@ function TimelineItem({ items, personName, team, editing, setEditing, onChanged,
           {editing === e.id ? <EditEntry entry={e} onDone={() => { setEditing(null); onChanged(); }} />
             : e.kind === "email" ? <><EmailText text={body} />{items.length > 1 && open && <EarlierEmails items={items.slice(1)} personName={personName} />}</>
             : items.length > 1 && open ? <Bubbles items={[...items].reverse()} personName={personName} team={team} editing={editing} setEditing={setEditing} onChanged={onChanged} />
-            : <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{splitMentions(body, team).map((part, i) => part.mention ? <mark key={i} className="rounded bg-accent-soft px-0.5 font-semibold text-accent">{part.text}</mark> : part.text)}</div>}
+            : <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{splitMentions(body, team).map((part, i) => part.mention ? <mark key={i} className="rounded bg-accent-soft px-0.5 font-semibold text-accent">{part.text}</mark> : <Linked key={i} text={part.text} />)}</div>}
           {e.audio && <audio controls preload="none" src={e.audio} className="mt-1 w-full max-w-sm" aria-label="Call recording" />}
         </div>
         {items.length > 1 && <button type="button" className="mt-2 text-sm font-semibold text-accent hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Show only the latest" : `View ${items.length - 1} more ${e.kind === "email" ? `email${items.length === 2 ? "" : "s"} in this conversation` : `text message${items.length === 2 ? "" : "s"}`}`}</button>}
@@ -266,7 +267,7 @@ function Bubbles({ items, personName, team, editing, setEditing, onChanged }: { 
           <div key={m.id} className={`flex max-w-[85%] flex-col ${mine ? "items-end self-end" : "items-start self-start"}`}>
             {editing === m.id ? <EditEntry entry={m} onDone={() => { setEditing(null); onChanged(); }} /> : (
               <p className={`max-w-full whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3 py-1.5 ${mine ? "bg-accent text-white" : "bg-sunken"}`}>
-                {splitMentions(m.body, team).map((part, i) => part.mention ? <b key={i}>{part.text}</b> : part.text)}
+                {splitMentions(m.body, team).map((part, i) => part.mention ? <b key={i}>{part.text}</b> : <Linked key={i} text={part.text} inherit={mine} />)}
               </p>
             )}
             <span className="px-1 text-[11px] muted">{mine ? m.author ?? "You" : personName.split(" ")[0]} · {when(m.at)}
@@ -303,7 +304,7 @@ function EmailText({ text }: { text: string }) {
   const long = text.length > 400 || text.split("\n").length > 6;
   return (
     <div className="break-words">
-      {text && <div className={`whitespace-pre-wrap ${open || !long ? "" : "line-clamp-6"}`}>{text}</div>}
+      {text && <div className={`whitespace-pre-wrap ${open || !long ? "" : "line-clamp-6"}`}><Linked text={text} /></div>}
       {long && <button type="button" className="mt-1 text-xs font-semibold text-accent hover:underline" onClick={() => setOpen(!open)}>{open ? "Show less" : "Show full email"}</button>}
     </div>
   );

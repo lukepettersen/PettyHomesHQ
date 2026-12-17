@@ -985,6 +985,7 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
     rename/add/delete user lists. Save / Cancel.
 - Tasks sort themselves: linked to a client → Clients; repeating → Recurring; birthday or
   homeiversary → Important dates; `#list` → that list; anything else → Misc.
+- **Task notes** *(owner request 2026-12-17)*: once saved, notes show as text (web links clickable) with an Edit button; Save closes the box.
 - **Quick add** has a calendar button beside Add to pick the due date (it wins over a date typed in the words; × clears it; owner request 2026-12-08). A **Repeat** button beside it opens the same repeat choices as the task panel (Daily, Weekly, every weekday, Custom: days of the week, day of the month, 2nd Tuesday…), so a task can repeat from the moment it's added (wins over a repeat typed in the words; × clears it; owner request 2026-12-17). Natural language: "call lender re Ortiz Fri 9am", "rent check every
   month", `#list`, `@alyssa`, today/tomorrow/weekday/next week. A name after re/for/with links the contact only when it's obvious: the only contact with that name, or the only one that also has the next word ("for Jack and Megan" → Jack & Megan Schultz, "for Jack Rotman"). If it could be several people it links no one, keeps the words in the title and goes to Misc, and the reply says so (owner request 2026-10-30).
 - Contact names on task rows and Due for a touch highlight on hover and open the contact (owner request 2026-10-15); clicking elsewhere on a task opens its details.
@@ -1438,6 +1439,8 @@ HQ is a connector the owner adds in the Claude app (Settings → Connectors → 
   Commission, BAC and Sales numbers are included because the connector is owner only (re-checked on every call).
 - **Disconnect:** Admin → Integrations → Claude app → Disconnect (two-step) stops every token right away. Connecting and
   disconnecting are in the activity log.
+
+**Clickable links** *(owner request 2026-12-17)*: web links (http(s):// or www.) in timeline notes, texts, emails, deal notes, task notes and event notes open in a new tab.
 
 ## 13. Admin
 

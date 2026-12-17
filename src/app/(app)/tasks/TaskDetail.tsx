@@ -8,6 +8,7 @@ import { deleteTask, updateTask } from "./actions";
 import { CheckButton, PersonLink } from "./parts";
 import { DraftModal } from "./DraftModal";
 import { TimeSelect } from "@/components/TimeSelect";
+import { Linked } from "@/components/Linked";
 
 type Draft = { title: string; notes: string; due: string; time: string; repeat: string; priority: number; listId: string; assigneeId: string; subtasks: Subtask[]; unlink: boolean };
 
@@ -47,7 +48,7 @@ export function TaskDetail({ task, lists, team, onClose, onToggle, onDirty, onSa
       priority: d.priority, listId: d.listId || null, assigneeId: d.assigneeId || null, subtasks: d.subtasks, unlinkPerson: d.unlink || undefined,
     });
     if (!r.ok) { setError(r.error); return; }
-    setOrig(d); onDirty(false); onSaved(r.data?.id ?? task.id); notify("Saved.");
+    setOrig(d); setNotesEdit(false); onDirty(false); onSaved(r.data?.id ?? task.id); notify("Saved.");
   });
   const remove = () => {
     if (!confirmDel) { setConfirmDel(true); return; }
@@ -58,6 +59,9 @@ export function TaskDetail({ task, lists, team, onClose, onToggle, onDirty, onSa
     });
   };
   const [showNotes, setShowNotes] = useState(false);
+  // Saved notes show as text with clickable links; Edit opens the box again (owner request 2026-12-17).
+  const [notesEdit, setNotesEdit] = useState(false);
+  const notesAsText = !!orig.notes && d.notes === orig.notes && !notesEdit;
 
   const field = "w-full rounded-md border border-misty bg-paper px-2 py-1 text-sm";
   return (
@@ -138,10 +142,16 @@ export function TaskDetail({ task, lists, team, onClose, onToggle, onDirty, onSa
       )}
 
       <div className="flex flex-col gap-1.5 px-3.5 py-3">
-        {showNotes || d.notes ? (
+        {notesAsText ? (
+          <>
+            <span className="flex items-center justify-between"><span className="text-xs font-semibold muted">Notes</span>
+              <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={() => setNotesEdit(true)}>Edit</button></span>
+            <div className="whitespace-pre-wrap rounded-md bg-sunken px-2.5 py-2 text-sm [overflow-wrap:anywhere]"><Linked text={orig.notes} /></div>
+          </>
+        ) : showNotes || d.notes ? (
           <>
             <label htmlFor="d-notes" className="text-xs font-semibold muted">Notes</label>
-            <textarea id="d-notes" autoFocus={showNotes && !d.notes} placeholder="e.g. gate code, call after 5" className={`${field} min-h-[70px] resize-y`} value={d.notes} onChange={(e) => set({ notes: e.target.value })} />
+            <textarea id="d-notes" autoFocus={(showNotes && !d.notes) || notesEdit} placeholder="e.g. gate code, call after 5" className={`${field} min-h-[70px] resize-y`} value={d.notes} onChange={(e) => set({ notes: e.target.value })} />
           </>
         ) : <button type="button" className="self-start text-sm font-semibold text-accent hover:underline" onClick={() => setShowNotes(true)}>+ Add notes</button>}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Linked } from "@/components/Linked";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -55,7 +56,7 @@ export function EventHeader({ e, today }: { e: EventView; today: string }) {
         <div className="min-w-0">
           <h1 id="ev-h" className="text-2xl font-extrabold">{e.name}</h1>
           <p className="text-sm muted">{[e.type, e.location, e.multiSlot ? `${e.slots.length} games` : e.slots[0] ? `${longEventDate(e.slots[0].date)}${e.slots[0].time ? ` · ${formatTime(e.slots[0].time)}` : ""}` : "No date yet"].filter(Boolean).join(" · ")}</p>
-          {e.notes && <p className="mt-1 whitespace-pre-wrap text-sm">{e.notes}</p>}
+          {e.notes && <p className="mt-1 whitespace-pre-wrap text-sm"><Linked text={e.notes} /></p>}
         </div>
         <button type="button" className="btn text-sm" onClick={() => setEditing(!editing)}>{editing ? "Close" : "Edit details"}</button>
       </div>
