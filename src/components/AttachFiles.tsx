@@ -3,7 +3,9 @@
 import { useId, useRef, useState } from "react";
 import { attachPersonFile, personFilesForEmail } from "@/app/(app)/people/emailActions";
 
-export type Attached = { key: string; name: string; size: number; type: string };
+export type { Attached } from "@/lib/templateFiles";
+import type { Attached } from "@/lib/templateFiles";
+export { withTemplateFiles } from "@/lib/templateFiles";
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /** "Attach file": uploads PDFs (or other documents) to attach to the email; shows each with a ×. */

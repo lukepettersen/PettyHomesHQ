@@ -17,6 +17,12 @@ export const attachmentList = z.array(z.object({
   name: z.string().trim().min(1).max(160), type: z.string().max(120), size: z.number().int().min(1),
 })).max(10, "Up to 10 attachments.").optional(); // 10 (owner request 2026-11-30, up from 5); the 24 MB total still applies
 
+/** A template's saved files (MessageTemplate.attachments), dropping anything that doesn't look right. */
+export function templateAttachments(value: unknown): { key: string; name: string; type: string; size: number }[] {
+  const r = attachmentList.safeParse(Array.isArray(value) ? value : []);
+  return r.success ? (r.data ?? []) : [];
+}
+
 export async function loadAttachments(list: z.infer<typeof attachmentList>): Promise<Attachment[]> {
   if (!list?.length) return [];
   if (!storageConnected()) throw new UserError("File storage isn't connected, so attachments can't be sent.");

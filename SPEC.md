@@ -1478,6 +1478,10 @@ Sections (left menu, older wording below):
   attachments). *(Built 2026-10-15 as Admin → Text & email templates: name, folder, subject,
   body, merge-field buttons, preview with sample details; open to "Edit text and email
   templates". Attachments come with the Files card and Gmail drafts.)*
+  *(Owner request 2026-12-17: an email template can hold files (Attachments, under the message; same 10 files /
+  24 MB limit). Picking the template on a contact, in Draft email or in a mass email brings its files along
+  (switching templates swaps them; files added by hand stay, and any can be removed before sending), and a
+  checklist step that sends the email automatically attaches them too.)*
 - **Task templates have folders** to organize the list *(owner request)*; same side panel as Text & email
   templates below (folders on top, searchable list, drag to move).
 - **Text & email templates** *(owner request 2026-10-15)*: folders listed at the top of the side

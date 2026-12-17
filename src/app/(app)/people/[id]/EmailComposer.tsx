@@ -8,7 +8,7 @@ import { TemplateSearch } from "@/components/TemplateSearch";
 import { fillEmailTemplate, sendEmail } from "../emailActions";
 import { ScheduleEmail } from "@/components/ScheduleText";
 import { AddRecipient, ExtraChips, PartyChecks, type Extra } from "@/components/AddRecipient";
-import { AttachFiles, type Attached } from "@/components/AttachFiles";
+import { AttachFiles, withTemplateFiles, type Attached } from "@/components/AttachFiles";
 
 /** Timeline → Email: pick a template (optional), check it over, send from the connected Gmail (SPEC.md §12). */
 export function EmailComposer({ personId, emails, templates, sendsFrom, onSent, suggest = [], ownGmail = false, canConnect = false, initialSubject = "", initialTo }: { personId: string; emails: string[]; templates: { id: string; name: string }[]; sendsFrom: string | null; onSent?: () => void; suggest?: Extra[]; ownGmail?: boolean; canConnect?: boolean; initialSubject?: string; initialTo?: Extra }) {
@@ -26,11 +26,12 @@ export function EmailComposer({ personId, emails, templates, sendsFrom, onSent, 
   const [pending, start] = useTransition();
   const [signature, setSignature] = useState(true);
   const [files, setFiles] = useState<Attached[]>([]);
+  const [tplKeys, setTplKeys] = useState<string[]>([]); // files that came with the picked template
   const [confirmClear, setConfirmClear] = useState(false);
 
   const clear = () => {
     if (!confirmClear) { setConfirmClear(true); return; }
-    setConfirmClear(false); setSubject(""); setBody(""); setTemplateId(""); setMissing([]); setConfirm(false); setError(""); setNotice("");
+    setConfirmClear(false); setSubject(""); setBody(""); setTemplateId(""); setFiles([]); setTplKeys([]); setMissing([]); setConfirm(false); setError(""); setNotice("");
   };
   if (!sendsFrom) return <p className="mt-2 rounded-md bg-sunken px-3 py-2 text-sm muted">Gmail isn&apos;t connected yet. {canConnect && <><ConnectMyGmail /> or a</>}{canConnect ? "n" : "An"} Admin can connect it in Admin → Integrations (Connect Google), then emails send from here and show on the timeline.</p>;
 
@@ -41,6 +42,8 @@ export function EmailComposer({ personId, emails, templates, sendsFrom, onSent, 
       const r = await fillEmailTemplate({ personId, templateId: id });
       if (!r.ok) { setError(r.error); return; }
       setSubject(r.data!.subject); setBody(r.data!.body); setMissing(r.data!.missing);
+      setFiles((f) => withTemplateFiles(f, tplKeys, r.data!.attachments));
+      setTplKeys(r.data!.attachments.map((a) => a.key));
     });
   };
   const send = () => {
@@ -49,7 +52,7 @@ export function EmailComposer({ personId, emails, templates, sendsFrom, onSent, 
     start(async () => {
       const r = await sendEmail({ personId, to: all, subject, body, signature, attachments: files });
       if (!r.ok) { setError(r.error); return; }
-      setNotice(`Sent to ${all.join(", ")}.`); setSubject(""); setBody(""); setTemplateId(""); setMissing([]); setExtras([]); setFiles([]); router.refresh(); onSent?.();
+      setNotice(`Sent to ${all.join(", ")}.`); setSubject(""); setBody(""); setTemplateId(""); setMissing([]); setExtras([]); setFiles([]); setTplKeys([]); router.refresh(); onSent?.();
     });
   };
   return (

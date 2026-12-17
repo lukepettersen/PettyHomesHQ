@@ -15,6 +15,7 @@ import type { Phase } from "@/lib/templates";
 import { dealEmails } from "@/lib/partners";
 import { loadForm } from "@/server/pa";
 import type { Side } from "@/lib/pa";
+import { templateAttachments } from "@/server/attachments";
 
 const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, string>) : {});
 
@@ -70,6 +71,7 @@ export async function getDraft(input: { taskId: string; templateId?: string | nu
       // Draft text sends from the user's own number when texting is set up (SPEC.md §11).
       textBlocked: kind === "text" ? (await textComposerFor(user, p && (await db.personTag.count({ where: { personId: p.id, tag: { name: TEXT_STOP_TAG } } })) ? p.name : null)).blocked : null,
       subject: subject.text, body: body.text, missing: [...new Set([...subject.missing, ...body.missing])].map(label),
+      attachments: kind === "email" && chosen ? templateAttachments(chosen.attachments) : [],
     };
   });
 }
