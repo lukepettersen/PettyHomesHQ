@@ -9,6 +9,7 @@ import { completeDateTask, completeTask, createList, deleteList, logTouch, quick
 import { ArrangeLists } from "./ArrangeLists";
 import { PrintLabels } from "./PrintLabels";
 import { TaskDetail } from "./TaskDetail";
+import { RepeatPicker } from "./RepeatPicker";
 import { PersonLink, TaskLine, Toast } from "./parts";
 import { saveTrail } from "@/components/TaskTrail";
 
@@ -54,6 +55,8 @@ export function TasksApp(p: Props) {
   const [toast, setToast] = useState("");
   const [qa, setQa] = useState("");
   const [qaDue, setQaDue] = useState(""); // date picked with the calendar button
+  const [qaRepeat, setQaRepeat] = useState(""); // repeat picked with the Repeat button (owner request 2026-12-17)
+  const [qaRepeatOpen, setQaRepeatOpen] = useState(false);
   const [newList, setNewList] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelList, setConfirmDelList] = useState(false);
@@ -162,9 +165,9 @@ export function TasksApp(p: Props) {
     const text = qa.trim();
     if (!text) return;
     start(async () => {
-      const r = await quickAddTask({ text, view, assigneeId: viewing?.id ?? null, due: qaDue || null });
+      const r = await quickAddTask({ text, view, assigneeId: viewing?.id ?? null, due: qaDue || null, repeat: qaRepeat || null });
       if (!r.ok) { setToast(r.error); return; }
-      setQa(""); setQaDue(""); setToast(r.data!.message); refresh();
+      setQa(""); setQaDue(""); setQaRepeat(""); setQaRepeatOpen(false); setToast(r.data!.message); refresh();
     });
   };
 
@@ -258,7 +261,7 @@ export function TasksApp(p: Props) {
   const chips = parsed ? [
     qaDue ? longIso(qaDue) : parsed.due && longIso(parsed.due), parsed.time && formatTime(parsed.time), parsed.personWord && `Person: ${parsed.personWord}`,
     parsed.assignee ? `Assignee: @${parsed.assignee}` : viewing && `For ${viewing.name.split(/\s+/)[0]}`, parsed.list && `List: ${parsed.list}`, parsed.priority && `${PRIORITIES[parsed.priority]} priority`,
-    parsed.repeat && `↻ ${repeatLabel(parsed.repeat)}`,
+    qaRepeat ? `↻ ${repeatLabel(qaRepeat)}` : parsed.repeat && `↻ ${repeatLabel(parsed.repeat)}`,
   ].filter(Boolean) as string[] : [];
 
   const navItem = (k: string, label: string) => {
@@ -398,8 +401,22 @@ export function TasksApp(p: Props) {
                   onChange={(e) => setQaDue(e.target.value)} />
               </label>
               {qaDue && <button type="button" className="flex-none px-1 text-sm muted hover:text-charcoal" aria-label="Clear the picked date" onClick={() => setQaDue("")}>×</button>}
+              {/* Repeat button (owner request 2026-12-17): make it recurring as it's added. */}
+              <button type="button" aria-expanded={qaRepeatOpen} title="Make it repeat" onClick={() => setQaRepeatOpen(!qaRepeatOpen)}
+                className={`flex flex-none items-center gap-1 rounded-lg px-2 py-1.5 text-sm hover:bg-misty ${qaRepeat ? "font-semibold text-accent" : "muted"}`}>
+                <span aria-hidden="true" className="text-base leading-none">↻</span><span className="whitespace-nowrap max-sm:sr-only">{qaRepeat ? repeatLabel(qaRepeat) : "Repeat"}</span>
+              </button>
+              {qaRepeat && <button type="button" className="flex-none px-1 text-sm muted hover:text-charcoal" aria-label="Don't repeat" onClick={() => setQaRepeat("")}>×</button>}
               <button type="submit" className="btn btn-primary" disabled={pending || !qa.trim()}>Add</button>
             </form>
+            {qaRepeatOpen && (
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-t border-misty py-2 pr-1.5 text-sm">
+                <label htmlFor="d-repeat" className="text-xs font-semibold muted">Repeat</label>
+                <RepeatPicker value={qaRepeat} due={qaDue || parsed?.due || p.today} field="input" today={p.today}
+                  onChange={(repeat, due) => { setQaRepeat(repeat); if (repeat && due && due !== (qaDue || parsed?.due || p.today)) setQaDue(due); }} />
+                <div className="col-span-2 flex justify-end"><button type="button" className="btn" onClick={() => setQaRepeatOpen(false)}>Done</button></div>
+              </div>
+            )}
             {chips.length > 0 && <div className="flex flex-wrap gap-1.5 pb-2">{chips.map((c) => <span key={c} className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{c}</span>)}</div>}
           </div>
         )}

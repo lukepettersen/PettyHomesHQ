@@ -32,7 +32,7 @@ export async function findOrCreateList(name: string) {
 }
 
 /** Parses quick-add words (dates, times, @name, re Name, #list) and saves the task. */
-export async function quickAdd(user: { id: string; name: string }, v: { text: string; view: string; assigneeId?: string | null; due?: string | null }) {
+export async function quickAdd(user: { id: string; name: string }, v: { text: string; view: string; assigneeId?: string | null; due?: string | null; repeat?: string | null }) {
   const today = isoFromDate(todayCentral());
   const p = parseQuickAdd(v.text, today);
   let title = p.title;
@@ -72,7 +72,8 @@ export async function quickAdd(user: { id: string; name: string }, v: { text: st
     if (created) notes.push(`created the list "${list.name}"`);
   } else if (v.view.startsWith("list:")) listId = v.view.slice(5);
 
-  const repeat: Repeat | null = p.repeat ?? (v.view === "recurring" ? "WEEKLY" : null);
+  // A repeat picked with the Repeat button wins over one typed in the words (owner request 2026-12-17).
+  const repeat: string | null = v.repeat || p.repeat || (v.view === "recurring" ? "WEEKLY" : null);
   if (!title) throw new UserError("Add a few words for the task.");
   // A date picked from the calendar button wins over one typed in the words (owner request 2026-12-08).
   const due = v.due ?? p.due ?? today;
@@ -83,7 +84,7 @@ export async function quickAdd(user: { id: string; name: string }, v: { text: st
   if (assigneeId !== user.id) await notifyAssigned(user, t.id);
   refreshTasks(personId);
 
-  if (v.view === "recurring" && !p.repeat) notes.push("repeats weekly (change it in the task)");
+  if (v.view === "recurring" && !p.repeat && !v.repeat) notes.push("repeats weekly (change it in the task)");
   if (v.view === "clients" && !personId && !notes.some((n) => n.includes("could be"))) notes.push(p.personWord ? `no one matched "${p.personWord}"` : 'use "re" and a name to link a client');
   const where = await listNameFor(categoryOf(t));
   return { id: t.id, message: `Added "${title}"${forName ? ` for ${forName}` : ""} to ${where}, due ${longIso(due)}${notes.length ? `; ${notes.join("; ")}` : ""}.` };
