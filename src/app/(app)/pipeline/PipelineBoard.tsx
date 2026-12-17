@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { saveTickerAction, setFileStatus } from "./actions";
+import { saveCardLinesAction, saveTickerAction, setFileStatus } from "./actions";
+import { cardLineText, type CardLineChoice, type CardLines } from "@/lib/cardLine";
 import { initials } from "@/lib/normalize";
 import { fileLine, health, HEALTH_LABEL, kMoney, shortDay } from "@/lib/files";
 import { diffDays } from "@/lib/tasks";
@@ -15,7 +16,10 @@ const BAR = ["bg-misty", "bg-mint", "bg-moss"];
 
 /** Where each client is (SPEC.md §7.3). Drag a buyer or seller card to another stage to move it (owner request 2026-11-24);
  *  that runs the same move as the status on their page (checklists included). */
-export function PipelineBoard({ cards, contracts, closed, statuses, today, initialTab, canEditStages, ticker }: { ticker: string[]; cards: PipelineCard[]; contracts: ContractCard[]; closed: ContractCard[]; statuses: Record<"buyer" | "listing" | "uc", StatusRow[]>; today: string; initialTab: Tab; canEditStages: boolean }) {
+type LineOption = { value: CardLineChoice; label: string; group?: string };
+export type CardLineProps = { lines: CardLines; options: { buyer: LineOption[]; listing: LineOption[] }; types: { buyer: Record<string, string>; listing: Record<string, string> } };
+
+export function PipelineBoard({ cards, contracts, closed, statuses, today, initialTab, canEditStages, ticker, cardLine }: { ticker: string[]; cardLine: CardLineProps; cards: PipelineCard[]; contracts: ContractCard[]; closed: ContractCard[]; statuses: Record<"buyer" | "listing" | "uc", StatusRow[]>; today: string; initialTab: Tab; canEditStages: boolean }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [editing, setEditing] = useState(false);
   const router = useRouter();
@@ -70,6 +74,7 @@ export function PipelineBoard({ cards, contracts, closed, statuses, today, initi
       <p className="mt-2 text-sm muted">
         {tab === "uc" ? `Grouped by the next contract date still open. Closed in ${year} stays on the right all year. ` : ""}
         {tab === "uc" ? "Shows where each contract is." : "Drag a card to another stage to move it, or open the client."}
+        {tab !== "uc" && !editing && <> <LinePicker side={tab === "buyers" ? "buyer" : "listing"} cardLine={cardLine} /></>}
       </p>
       {moveMsg && <p role="status" className="mt-1 text-sm font-semibold text-accent">{moveMsg}</p>}
       {editing ? (
@@ -89,7 +94,7 @@ export function PipelineBoard({ cards, contracts, closed, statuses, today, initi
                 <div className={`h-[3px] ${c.closed ? "bg-moss" : tab === "uc" ? "bg-coral" : BAR[i % 3]}`} />
                 <div className="flex items-baseline justify-between gap-1 border-b border-misty bg-white px-1.5 py-1 text-[12px]" title={c.name}><b className="leading-tight">{c.name}</b><span className="flex-none text-[11px] muted">{c.items.length}{total ? ` · ${kMoney(total)}` : ""}</span></div>
                 <div className="flex flex-col gap-0.5 p-0.5">
-                  {shown.map((x) => "fileId" in x ? <ContractTile key={x.id} card={x} today={today} closed={!!c.closed} /> : <Card key={x.id} card={x} today={today} onDrag={(on) => setDragging(on ? x.id : null)} />)}
+                  {shown.map((x) => "fileId" in x ? <ContractTile key={x.id} card={x} today={today} closed={!!c.closed} /> : <Card key={x.id} card={x} today={today} line={cardLine.lines[x.kind]} types={cardLine.types[x.kind]} onDrag={(on) => setDragging(on ? x.id : null)} />)}
                   {!c.items.length && <span className="py-2 text-center text-xs muted">—</span>}
                 </div>
               </section>
@@ -118,7 +123,7 @@ function Next({ n, today, assignees = [] }: { n: { title: string; due: string | 
 }
 
 /** A compact card: name and health dot, then (sellers) who / days on market, then the next task (owner-approved 2026-10-28). */
-function Card({ card, today, onDrag }: { card: PipelineCard; today: string; onDrag: (on: boolean) => void }) {
+function Card({ card, today, line, types, onDrag }: { card: PipelineCard; today: string; line: CardLineChoice; types: Record<string, string>; onDrag: (on: boolean) => void }) {
   const title = card.kind === "buyer" ? card.personName : (card.address ?? "Listing").split(",")[0];
   const i = card.info;
   const sub = card.kind === "buyer"
@@ -130,8 +135,45 @@ function Card({ card, today, onDrag }: { card: PipelineCard; today: string; onDr
       className="flex min-w-0 cursor-grab flex-col rounded border border-misty bg-white px-1.5 py-1 text-[12px] leading-tight hover:border-accent">
       <span className="flex items-center justify-between gap-1"><b className="min-w-0 truncate" title={title}>{title}</b><Dot h={health(card.overdue)} /></span>
       {sub && <span className="truncate text-[11px] muted" title={sub}>{sub}</span>}
-      <Next n={card.nextTask} today={today} assignees={card.assignees} />
+      {line === "task" ? <Next n={card.nextTask} today={today} assignees={card.assignees} /> : <Answer text={cardLineText(line, card, (k) => types[k] ?? "text")} />}
     </Link>
+  );
+}
+
+/** The chosen answer (Deal notes or a file question) in place of the next task. */
+function Answer({ text }: { text: string }) {
+  return <span className="truncate text-[11px] muted" title={text || undefined}>{text || "—"}</span>;
+}
+
+/** "Cards show: …" for this tab, changed with Save / Cancel (owner request 2026-12-17). Each person picks their own. */
+function LinePicker({ side, cardLine }: { side: "buyer" | "listing"; cardLine: CardLineProps }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState<CardLineChoice>(cardLine.lines[side]);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const opts = cardLine.options[side];
+  const current = opts.find((o) => o.value === cardLine.lines[side])?.label ?? "Next task";
+  const groups = [...new Set(opts.filter((o) => o.group).map((o) => o.group!))];
+  const save = () => start(async () => {
+    setError("");
+    const r = await saveCardLinesAction({ ...cardLine.lines, [side]: pick });
+    if (!r.ok) { setError(r.error); return; }
+    setOpen(false); router.refresh();
+  });
+  if (!open) return <button type="button" className="font-semibold text-accent hover:underline" onClick={() => { setPick(cardLine.lines[side]); setOpen(true); }}>Cards show: {current.replace(/ \(.*\)$/, "")} · Change</button>;
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2">
+      <label className="flex items-center gap-1 text-charcoal">Under the name, {side === "buyer" ? "buyer" : "seller"} cards show
+        <select className="input !w-auto !py-0.5 text-sm" value={pick} onChange={(e) => setPick(e.target.value as CardLineChoice)}>
+          {opts.filter((o) => !o.group).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {groups.map((g) => <optgroup key={g} label={`${side === "buyer" ? "Buyer" : "Seller"} file: ${g}`}>{opts.filter((o) => o.group === g).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup>)}
+        </select>
+      </label>
+      <button type="button" className="btn btn-primary !py-0.5" disabled={pending} onClick={save}>Save</button>
+      <button type="button" className="btn !py-0.5" disabled={pending} onClick={() => setOpen(false)}>Cancel</button>
+      {error && <span role="alert" className="text-bad">{error}</span>}
+    </span>
   );
 }
 

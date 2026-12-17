@@ -7,7 +7,8 @@ import { guarded, UserError } from "@/server/safe";
 import { logActivity } from "@/server/activity";
 import { hasPermission } from "@/server/permissions";
 import { cleanFileAnswers, type FileKind } from "@/lib/files";
-import { loadFileForm, saveTicker } from "@/server/files";
+import { loadFileForm, saveCardLines, saveTicker } from "@/server/files";
+import { validChoice, type CardLineChoice } from "@/lib/cardLine";
 import { syncContract } from "@/server/google";
 import { isoFromDate, todayCentral } from "@/lib/normalize";
 import { factsOf, moveFile, redateConsult, runTrigger } from "@/server/automation";
@@ -251,6 +252,16 @@ export async function saveTickerAction(keys: unknown) {
   return guarded(null, async (user) => {
     const v = z.array(z.string().regex(/^(buyer|listing|uc):[\w-]{1,40}$/)).max(30).parse(keys);
     await saveTicker(user.id, v);
+    revalidatePath("/pipeline");
+  });
+}
+
+// ---------- Card line (owner request 2026-12-17): what each person's Pipeline cards show under the name ----------
+export async function saveCardLinesAction(raw: unknown) {
+  return guarded(null, async (user) => {
+    const choice = z.string().refine(validChoice, "Pick one of the choices.");
+    const v = z.object({ buyer: choice, listing: choice }).parse(raw) as { buyer: CardLineChoice; listing: CardLineChoice };
+    await saveCardLines(user.id, v);
     revalidatePath("/pipeline");
   });
 }

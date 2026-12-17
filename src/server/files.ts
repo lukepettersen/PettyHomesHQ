@@ -1,4 +1,5 @@
 import "server-only";
+import { cleanCardLines, type CardLines } from "@/lib/cardLine";
 import { db } from "@/server/db";
 import { hasPermission } from "@/server/permissions";
 import type { SessionUser } from "@/server/auth";
@@ -74,6 +75,16 @@ export async function loadFileForm(kind: FileKind): Promise<FileSection[]> {
   const row = await db.fileFormDef.findUnique({ where: { kind } });
   if (Array.isArray(row?.sections)) return row.sections as unknown as FileSection[];
   return defaultFileForm(kind, await db.pipelineStatus.findMany({ where: { kind }, orderBy: { position: "asc" } }));
+}
+
+/** What each person's Pipeline cards show on their bottom line (owner request 2026-12-17; src/lib/cardLine.ts). */
+export async function loadCardLines(userId: string): Promise<CardLines> {
+  const row = await db.appSetting.findUnique({ where: { key: `pipeline.cardLine.${userId}` } });
+  return cleanCardLines(row?.value);
+}
+export async function saveCardLines(userId: string, lines: CardLines) {
+  const value = cleanCardLines(lines);
+  await db.appSetting.upsert({ where: { key: `pipeline.cardLine.${userId}` }, update: { value }, create: { key: `pipeline.cardLine.${userId}`, value } });
 }
 
 /** The Pipeline ticker (owner request 2026-11-24): which stages a person wants counted across the top, as

@@ -100,6 +100,7 @@ Current phase: **1**. Done: Phase 0; piece 1 (People list, Add person, contact p
 - Local testing: mint a session cookie with `next-auth/jwt` `encode()` using `NEXTAUTH_SECRET` (no Google needed)
 - `src/lib/mentions.ts`, `src/server/notifications.ts`, `src/components/Bell.tsx` — @mentions and the bell
 - `src/components/AlarmCenter.tsx` + `src/app/api/alarms/route.ts` — task alarms (pop-up and chime when a timed task comes due)
+- Pipeline card line (what shows under the name): `src/lib/cardLine.ts` (choices, answer text; tested), `loadCardLines`/`saveCardLines` in `src/server/files.ts`, `saveCardLinesAction`, `LinePicker` in `pipeline/PipelineBoard.tsx`
 - `src/lib/files.ts` (questions per status, commission stripping via `toFileView`, tested), `src/server/files.ts`, actions in `src/app/(app)/pipeline/actions.ts`
 - `src/lib/pa.ts` (PA forms, Show only if, cleaning, key dates, UC column, `toPaView` commission stripping, Client name questions, one-time Notes upgrade run from `prisma/seed.ts`; tested), `src/server/pa.ts`, `src/app/(app)/pipeline/paActions.ts`
 - `src/lib/templates.ts` (steps, anchors, conditions, expand; tested), `src/server/automation.ts` (runTrigger, applyTemplate, redateContract, moveFile, `syncTemplateToOpen` for "Update the open deals", `advanceAfterDone`, `recheckConditions`, `restartConsultSteps`), `prisma/starterTemplates.ts`

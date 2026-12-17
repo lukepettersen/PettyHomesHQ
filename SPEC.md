@@ -598,6 +598,10 @@ scrolls with it until its last card is on screen, then stays put while the middl
   ("Edit ticker": tick any buyer, seller or Under Contract stage; saved per person, AppSetting
   `pipeline.ticker.<userId>`). Each shows the number of clients in that stage (Under Contract also the dollar total);
   clicking one opens its tab. Empty stages on the board are about half as wide, so stages with clients get the room.
+- **Card line** *(owner request 2026-12-17)*: on Buyers and Sellers, "Cards show: … · Change" picks what each card
+  shows under the name: **Next task** (default, with due date and who), **Deal notes**, or the answer to any question on
+  the buyer / seller file (dates as "Jan 5, 2027", money with $). Buyers and sellers are set separately, Save / Cancel,
+  saved per person (AppSetting `pipeline.cardLine.<userId>`). Commission and BAC are never offered.
 - **Drag to move** *(owner request 2026-11-24)*: on Buyers and Sellers, drag a card to another stage; it moves at once
   and saves the same way as changing the status on the client's page (that stage's checklist starts, activity logged);
   a line says "<name> moved to <stage> (N checklist tasks added)". Under Contract is grouped by contract dates, so it
