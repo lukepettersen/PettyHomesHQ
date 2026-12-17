@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { TOOLS } from "./mcp";
-import { READ_TOOLS, READ_TOOL_NAMES, daysBetween, groupPipeline, labelAnswers, safeInfo, sideArg, type PipeFile } from "./mcpRead";
+import { READ_TOOLS, READ_TOOL_NAMES, boardForClaude, daysBetween, groupPipeline, labelAnswers, safeInfo, sideArg, type PipeFile } from "./mcpRead";
 
 const stages = { listing: [{ id: "l1", name: "Coming soon" }, { id: "l2", name: "Active" }], buyer: [{ id: "b1", name: "Consult" }, { id: "b2", name: "Searching" }] };
 const file = (o: Partial<PipeFile>): PipeFile => ({ id: "f", kind: "listing", personId: "p", personName: "Pat", statusId: null, status: null, statusSince: "2026-12-01T12:00:00.000Z", address: null, price: null, info: {}, contractId: null, ...o });
@@ -13,11 +13,11 @@ describe("read-only tools", () => {
       expect(t.annotations.destructiveHint, t.name).toBe(false);
       expect(TOOLS.some((x) => x.name === t.name), t.name).toBe(true);
     }
-    expect([...READ_TOOL_NAMES].sort()).toEqual(["file_details", "list_appointments", "list_contacts", "list_events", "list_listings", "list_notes", "list_sales", "list_showings", "list_tasks", "list_transactions", "sales_pipeline", "transaction_details"]);
+    expect([...READ_TOOL_NAMES].sort()).toEqual(["event_waitlist", "file_details", "list_appointments", "list_contacts", "list_documents", "list_events", "list_listings", "list_notes", "list_sales", "list_showings", "list_tasks", "list_transactions", "read_document", "read_whiteboard", "sales_pipeline", "transaction_details"]);
   });
   it("never write: the server code has no create, update, delete, activity log or sends", () => {
     const src = readFileSync(new URL("../server/mcpRead.ts", import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
-    for (const bad of [".create(", ".createMany(", ".update(", ".updateMany(", ".upsert(", ".delete(", ".deleteMany(", "$executeRaw", "$queryRaw", "$transaction", "logActivity", "sendText", "sendGmail", "runAssistantTool"])
+    for (const bad of [".create(", ".createMany(", ".update(", ".updateMany(", ".upsert(", ".delete(", ".deleteMany(", "$executeRaw", "$queryRaw", "$transaction", "logActivity", "sendText", "sendGmail", "runAssistantTool", "putFile", "removeFile", "addBoardNote", "removeBoardNote", "saveItems", "saveBoard"])
       expect(src.includes(bad), bad).toBe(false);
   });
 });
@@ -63,5 +63,22 @@ describe("helpers", () => {
     expect(daysBetween(null, "2026-12-17")).toBeNull();
     expect(sideArg("seller")).toBe("seller");
     expect(sideArg("both")).toBeNull();
+  });
+});
+
+describe("boardForClaude", () => {
+  it("reads the board top to bottom, left to right, with colors and contacts", () => {
+    const colors = ["#y", "#g"];
+    const out = boardForClaude([
+      { id: "a", kind: "note", x: 500, y: 10, text: "**Call** Sue", color: "#g" },
+      { id: "b", kind: "text", x: 0, y: 30, text: "Goals" },
+      { id: "c", kind: "person", x: 0, y: 400, text: "", personId: "p1", group: "g1" },
+      { id: "d", kind: "note", x: 0, y: 800, text: "   ", color: "#y" },
+    ], new Map([["p1", "Pat Lee"]]), colors, (t) => t.replace(/\*\*/g, ""));
+    expect(out).toEqual([
+      { kind: "text", text: "Goals", color: undefined, group: undefined },
+      { kind: "sticky note", text: "Call Sue", color: "green", group: undefined },
+      { kind: "contact", name: "Pat Lee", person_id: "p1", group: "g1" },
+    ]);
   });
 });

@@ -7,7 +7,13 @@ import { LIVE_STEPS } from "@/server/tasks";
 import { formatPhone, isoFromDate, todayCentral, dateFromIso } from "@/lib/normalize";
 import { KEY_DATES } from "@/lib/pa";
 import { clampInt } from "@/lib/mcp";
-import { clip, daysBetween, fileSide, groupPipeline, isoArg, labelAnswers, safeInfo, sideArg } from "@/lib/mcpRead";
+import { boardForClaude, clip, daysBetween, fileSide, groupPipeline, isoArg, labelAnswers, safeInfo, sideArg } from "@/lib/mcpRead";
+import { loadBoard } from "@/server/whiteboard";
+import { NOTE_COLORS, plainText } from "@/lib/whiteboard";
+import { getFile, storageConnected } from "@/server/storage";
+import { docKind, imageType, wordText } from "@/lib/docText";
+import { sizeLabel } from "@/lib/documents";
+import { stillWaiting } from "@/lib/events";
 
 // Read-only connector tools (owner request 2026-12-17; SPEC.md §12). Every function here only reads: no create,
 // update, upsert or delete, no activity log, no texts or emails (mcpRead.test.ts checks this file for writes).
@@ -232,8 +238,74 @@ async function listSales(a: Args, userId: string) {
     split_pct: r.splitPct, referral_pct: r.referralPct || undefined, commission_paid: r.commissionPaid, from_hq_contract: !!r.paId }))) : "No sales match.";
 }
 
+async function readWhiteboard(ownerId: string) {
+  const items = await loadBoard(ownerId);
+  const ids = [...new Set(items.map((i) => i.personId).filter((x): x is string => !!x))];
+  const people = ids.length ? await db.person.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { id: true, name: true } }) : [];
+  const out = boardForClaude(items, new Map(people.map((p) => [p.id, p.name])), NOTE_COLORS, plainText);
+  return out.length ? json(out) : "The whiteboard is empty.";
+}
+
+async function listDocuments(a: Args) {
+  const q = s(a, "query"), personId = s(a, "person_id");
+  const rows = await db.document.findMany({
+    where: { deletedAt: null, person: { deletedAt: null }, ...(personId ? { personId } : {}), ...(q ? { name: { contains: q, mode: "insensitive" as const } } : {}) },
+    select: { id: true, name: true, size: true, contentType: true, createdAt: true, personId: true, person: { select: { name: true } } },
+    orderBy: { createdAt: "desc" }, take: clampInt(a.limit, 1, 200, 50),
+  });
+  return rows.length ? json(rows.map((d) => ({ document_id: d.id, name: d.name, kind: docKind(d.name, d.contentType), size: sizeLabel(d.size), uploaded: iso(d.createdAt), contact: d.person.name, person_id: d.personId }))) : "No uploaded files match.";
+}
+
+const MAX_READ = 25 * 1024 * 1024, MAX_IMAGE = 4 * 1024 * 1024, MAX_TEXT = 80_000;
+/** An image comes back for Claude to look at; everything else as words. */
+export type ReadOut = string | { text: string; image: { data: string; mimeType: string } };
+
+async function readDocument(a: Args): Promise<ReadOut | null> {
+  const d = await db.document.findFirst({ where: { id: s(a, "document_id"), deletedAt: null, person: { deletedAt: null } }, select: { name: true, size: true, contentType: true, key: true, person: { select: { name: true } } } });
+  if (!d) return null;
+  if (!storageConnected()) return "File storage isn't connected, so HQ can't open files right now.";
+  const kind = docKind(d.name, d.contentType);
+  const head = `${d.name} (${d.person.name}'s files)`;
+  if (kind === "other") return `${head}: HQ can't read this kind of file yet (it reads PDF, Word .docx, text/CSV and JPG/PNG/GIF/WebP photos).`;
+  if (d.size > (kind === "image" ? MAX_IMAGE : MAX_READ)) return `${head} is too big to read here (${sizeLabel(d.size)}).`;
+  const bytes = await getFile(d.key);
+  if (kind === "image") return { text: head, image: { data: Buffer.from(bytes).toString("base64"), mimeType: imageType(d.name, d.contentType) } };
+  let text: string | null;
+  if (kind === "pdf") {
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(bytes);
+    const r = await extractText(pdf, { mergePages: false });
+    text = r.text.map((t, i) => `--- Page ${i + 1} ---\n${t.trim()}`).join("\n\n");
+    if (!r.text.some((t) => t.trim())) return `${head}: this PDF has no text in it (it's probably a scan), so it can't be read yet. ${r.totalPages} page(s).`;
+  } else if (kind === "word") {
+    text = wordText(bytes);
+    if (text === null) return `${head}: this Word file couldn't be opened.`;
+  } else text = new TextDecoder().decode(bytes);
+  return `${head}:\n\n${clip(text, MAX_TEXT)}`;
+}
+
+async function eventWaitlist(a: Args) {
+  const eventId = s(a, "event_id"), waitingOnly = a.waiting_only !== false;
+  const events = await db.event.findMany({
+    where: { deletedAt: null, ...(eventId ? { id: eventId } : { interests: { some: {} } }) },
+    select: { id: true, name: true, waitlistLabel: true,
+      slots: { select: { id: true, date: true, title: true, opponent: true } },
+      attendees: { select: { personId: true, status: true } },
+      interests: { where: { person: { deletedAt: null } }, orderBy: { createdAt: "asc" }, select: { id: true, personId: true, tier: true, note: true, source: true, slotIds: true, createdAt: true, person: { select: { name: true } } } } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!events.length) return eventId ? "Unknown event_id: use list_events first." : "No one is on a waitlist.";
+  return json(events.map((e) => {
+    const waiting = new Set(stillWaiting(e.interests, e.attendees).map((i) => i.id));
+    const slot = new Map(e.slots.map((x) => [x.id, `${iso(x.date)} ${x.title || x.opponent || ""}`.trim()]));
+    return { event_id: e.id, event: e.name, waitlist: e.waitlistLabel || `Waitlist: ${e.name}`,
+      people: e.interests.filter((i) => !waitingOnly || waiting.has(i.id)).map((i) => ({ name: i.person.name, person_id: i.personId, tier: i.tier || undefined, note: i.note || undefined,
+        wants: i.slotIds.length ? i.slotIds.map((x) => slot.get(x) ?? "?") : undefined, joined: i.source, since: iso(i.createdAt), still_waiting: waiting.has(i.id) })) };
+  }));
+}
+
 /** Runs one read-only tool. null when the id given doesn't exist (the caller says so). */
-export async function runReadTool(name: string, a: Args, ownerId: string): Promise<string | null> {
+export async function runReadTool(name: string, a: Args, ownerId: string): Promise<ReadOut | null> {
   const owner = await isOwner(ownerId);
   switch (name) {
     case "sales_pipeline": return salesPipeline(a);
@@ -248,6 +320,10 @@ export async function runReadTool(name: string, a: Args, ownerId: string): Promi
     case "list_notes": return listNotes(a);
     case "list_contacts": return listContacts(a);
     case "list_listings": return listListings(a);
+    case "read_whiteboard": return owner ? readWhiteboard(ownerId) : "The whiteboard is the owner's only.";
+    case "list_documents": return listDocuments(a);
+    case "read_document": return (await readDocument(a)) ?? "Unknown document_id: use list_documents first.";
+    case "event_waitlist": return eventWaitlist(a);
     default: return null;
   }
 }

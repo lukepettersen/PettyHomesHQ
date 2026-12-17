@@ -1426,9 +1426,10 @@ HQ is a connector the owner adds in the Claude app (Settings → Connectors → 
   **transaction_details** (purchase agreements: side, price, key dates and their status, partners, form answers),
   **list_tasks**, **list_notes** (notes, calls, texts, emails on the timeline), **list_contacts** (filter by stage,
   source, tag, search), **list_listings**, **file_details** (a buyer or seller file with its answers),
-  **list_appointments**, **list_showings**, **list_events** and **list_sales**. Commission, BAC and Sales numbers are
-  included because the connector is owner only (re-checked on every call). Not included yet: the Whiteboard, the
-  contents of uploaded files, and the Events waitlist.
+  **list_appointments**, **list_showings**, **list_events**, **list_sales**, **read_whiteboard** (owner only),
+  **event_waitlist**, **list_documents** and **read_document** (reads the words of a PDF, Word .docx or text/CSV file
+  on a contact's Files card, or shows Claude a photo; scanned PDFs with no text and old .doc files can't be read yet).
+  Commission, BAC and Sales numbers are included because the connector is owner only (re-checked on every call).
 - **Disconnect:** Admin → Integrations → Claude app → Disconnect (two-step) stops every token right away. Connecting and
   disconnecting are in the activity log.
 

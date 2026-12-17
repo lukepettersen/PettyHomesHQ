@@ -1,5 +1,6 @@
 // Read-only tools for the Claude app connector (owner request 2026-12-17): the sales pipeline, transactions, tasks,
-// notes, contacts, listings, deal files, appointments, showings, events and Sales. Pure helpers, unit tested in
+// notes, contacts, listings, deal files, appointments, showings, events and Sales; the whiteboard, uploaded files and
+// the events waitlist. Pure helpers, unit tested in
 // mcpRead.test.ts; the database reads are in src/server/mcpRead.ts, which never creates, changes or deletes anything.
 // Commission, BAC and Sales money are included only after re-checking that the caller is the owner.
 
@@ -58,6 +59,18 @@ export const READ_TOOLS: ReadTool[] = [
     description: "The owner's Sales records (closed, pending, fell through): client, address, side, close date, source, price, list price, gross and net commission, split, paid or not. Filter by year, status and side. Owner only. Read-only.",
     inputSchema: { type: "object", properties: { year: num("Close year, or 0 for all"), status: { type: "string", enum: ["closed", "pending", "fell_through", "all"], description: "Default all" },
       side: { type: "string", enum: ["seller", "buyer", "both"], description: "Default both" }, limit: num("How many (1-500, default 100)") } } },
+  { name: "read_whiteboard", title: "Whiteboard (owner only)", annotations: read,
+    description: "Everything on the owner's whiteboard: sticky notes (with color), text boxes and contact cards, top to bottom, left to right, with their groups. Owner only. Read-only.",
+    inputSchema: { type: "object", properties: {} } },
+  { name: "list_documents", title: "Uploaded files", annotations: read,
+    description: "Files uploaded to contacts' Files cards (PDFs, photos, Word files…): name, type, size, date, contact. Use read_document to read one. Read-only.",
+    inputSchema: { type: "object", properties: { person_id: str("Only this contact's files, or \"\""), query: str("Part of the file name, or \"\""), limit: num("How many (1-200, default 50)") } } },
+  { name: "read_document", title: "Read an uploaded file", annotations: read,
+    description: "Reads one uploaded file: the words of a PDF, Word (.docx) or text/CSV file, or shows a photo (JPG, PNG, GIF, WebP). Scanned PDFs with no text layer can't be read yet. Read-only.",
+    inputSchema: { type: "object", properties: { document_id: str("Id from list_documents") }, required: ["document_id"] } },
+  { name: "event_waitlist", title: "Events waitlist", annotations: read,
+    description: "Who is on each event's waitlist (e.g. Wants Wolves Tickets): name, tier (A/B/C), note, games they'd like, how they joined, since when, and whether they still have no game. Read-only.",
+    inputSchema: { type: "object", properties: { event_id: str("Only this event (id from list_events), or \"\""), waiting_only: { type: "boolean", description: "Only people who don't have a game yet (default true)" } } } },
 ];
 export const READ_TOOL_NAMES = new Set(READ_TOOLS.map((t) => t.name));
 
@@ -130,3 +143,15 @@ export function labelAnswers(sections: { name: string; fields: { key: string; la
 
 /** Shortens long text for the answer (notes, emails). */
 export const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
+
+const COLOR_NAMES = ["yellow", "green", "pink", "blue", "orange"];
+type BoardBit = { id: string; kind: string; x: number; y: number; text: string; color?: string; personId?: string; group?: string };
+/** The whiteboard as Claude reads it: top to bottom, then left to right (rows within 60px count as one row). */
+export function boardForClaude(items: BoardBit[], names: Map<string, string>, colors: readonly string[], plain: (t: string) => string) {
+  return [...items]
+    .sort((a, b) => (Math.abs(a.y - b.y) < 60 ? a.x - b.x : a.y - b.y))
+    .map((i) => i.kind === "person"
+      ? { kind: "contact", name: names.get(i.personId ?? "") ?? "(deleted contact)", person_id: i.personId, group: i.group }
+      : { kind: i.kind === "note" ? "sticky note" : "text", text: plain(i.text), color: i.kind === "note" ? COLOR_NAMES[colors.indexOf(i.color ?? "")] ?? undefined : undefined, group: i.group })
+    .filter((i) => i.kind === "contact" || ("text" in i && !!i.text?.trim()));
+}
