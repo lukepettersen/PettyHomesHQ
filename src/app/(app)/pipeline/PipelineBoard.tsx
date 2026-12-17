@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveCardLinesAction, saveTickerAction, setFileStatus } from "./actions";
-import { cardLineText, type CardLineChoice, type CardLines } from "@/lib/cardLine";
+import { cardLineText, MAX_PICKS, type CardLineChoice, type CardLines } from "@/lib/cardLine";
 import { initials } from "@/lib/normalize";
 import { fileLine, health, HEALTH_LABEL, kMoney, shortDay } from "@/lib/files";
 import { diffDays } from "@/lib/tasks";
@@ -94,7 +94,7 @@ export function PipelineBoard({ cards, contracts, closed, statuses, today, initi
                 <div className={`h-[3px] ${c.closed ? "bg-moss" : tab === "uc" ? "bg-coral" : BAR[i % 3]}`} />
                 <div className="flex items-baseline justify-between gap-1 border-b border-misty bg-white px-1.5 py-1 text-[12px]" title={c.name}><b className="leading-tight">{c.name}</b><span className="flex-none text-[11px] muted">{c.items.length}{total ? ` · ${kMoney(total)}` : ""}</span></div>
                 <div className="flex flex-col gap-0.5 p-0.5">
-                  {shown.map((x) => "fileId" in x ? <ContractTile key={x.id} card={x} today={today} closed={!!c.closed} /> : <Card key={x.id} card={x} today={today} line={cardLine.lines[x.kind]} types={cardLine.types[x.kind]} onDrag={(on) => setDragging(on ? x.id : null)} />)}
+                  {shown.map((x) => "fileId" in x ? <ContractTile key={x.id} card={x} today={today} closed={!!c.closed} /> : <Card key={x.id} card={x} today={today} picks={cardLine.lines[x.kind]} types={cardLine.types[x.kind]} onDrag={(on) => setDragging(on ? x.id : null)} />)}
                   {!c.items.length && <span className="py-2 text-center text-xs muted">—</span>}
                 </div>
               </section>
@@ -123,7 +123,7 @@ function Next({ n, today, assignees = [] }: { n: { title: string; due: string | 
 }
 
 /** A compact card: name and health dot, then (sellers) who / days on market, then the next task (owner-approved 2026-10-28). */
-function Card({ card, today, line, types, onDrag }: { card: PipelineCard; today: string; line: CardLineChoice; types: Record<string, string>; onDrag: (on: boolean) => void }) {
+function Card({ card, today, picks, types, onDrag }: { card: PipelineCard; today: string; picks: CardLineChoice[]; types: Record<string, string>; onDrag: (on: boolean) => void }) {
   const title = card.kind === "buyer" ? card.personName : (card.address ?? "Listing").split(",")[0];
   const i = card.info;
   const sub = card.kind === "buyer"
@@ -135,7 +135,10 @@ function Card({ card, today, line, types, onDrag }: { card: PipelineCard; today:
       className="flex min-w-0 cursor-grab flex-col rounded border border-misty bg-white px-1.5 py-1 text-[12px] leading-tight hover:border-accent">
       <span className="flex items-center justify-between gap-1"><b className="min-w-0 truncate" title={title}>{title}</b><Dot h={health(card.overdue)} /></span>
       {sub && <span className="truncate text-[11px] muted" title={sub}>{sub}</span>}
-      {line === "task" ? <Next n={card.nextTask} today={today} assignees={card.assignees} /> : <Answer text={cardLineText(line, card, (k) => types[k] ?? "text")} />}
+      {/* Up to three picks (owner request 2026-12-17): the next task on its own line, the answers on another, in the order picked. */}
+      {picks[0] === "task" && <Next n={card.nextTask} today={today} assignees={card.assignees} />}
+      {picks.some((x) => x !== "task") && <Answer text={cardLineText(picks, card, (k) => types[k] ?? "text")} />}
+      {picks[0] !== "task" && picks.includes("task") && <Next n={card.nextTask} today={today} assignees={card.assignees} />}
     </Link>
   );
 }
@@ -145,34 +148,45 @@ function Answer({ text }: { text: string }) {
   return <span className="truncate text-[11px] muted" title={text || undefined}>{text || "—"}</span>;
 }
 
-/** "Cards show: …" for this tab, changed with Save / Cancel (owner request 2026-12-17). Each person picks their own. */
+/** "Cards show: …" for this tab: up to three things, changed with Save / Cancel (owner request 2026-12-17). Each person
+ *  picks their own. Two money questions one after the other (a low and high price) show as a range. */
 function LinePicker({ side, cardLine }: { side: "buyer" | "listing"; cardLine: CardLineProps }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [pick, setPick] = useState<CardLineChoice>(cardLine.lines[side]);
+  const [picks, setPicks] = useState<(CardLineChoice | "")[]>(cardLine.lines[side]);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const opts = cardLine.options[side];
-  const current = opts.find((o) => o.value === cardLine.lines[side])?.label ?? "Next task";
+  const label = (v: CardLineChoice) => (opts.find((o) => o.value === v)?.label ?? "Next task").replace(/ \(.*\)$/, "");
+  const current = cardLine.lines[side].map(label).join(" + ");
+  const reset = () => setPicks([...cardLine.lines[side], ...Array(MAX_PICKS).fill("")].slice(0, MAX_PICKS));
+  const setAt = (i: number, v: CardLineChoice | "") => setPicks(picks.map((x, j) => (j === i ? v : x)));
   const groups = [...new Set(opts.filter((o) => o.group).map((o) => o.group!))];
   const save = () => start(async () => {
     setError("");
-    const r = await saveCardLinesAction({ ...cardLine.lines, [side]: pick });
+    const chosen = [...new Set(picks.filter((x): x is CardLineChoice => !!x))];
+    const r = await saveCardLinesAction({ ...cardLine.lines, [side]: chosen.length ? chosen : ["task"] });
     if (!r.ok) { setError(r.error); return; }
     setOpen(false); router.refresh();
   });
-  if (!open) return <button type="button" className="font-semibold text-accent hover:underline" onClick={() => { setPick(cardLine.lines[side]); setOpen(true); }}>Cards show: {current.replace(/ \(.*\)$/, "")} · Change</button>;
+  if (!open) return <button type="button" className="font-semibold text-accent hover:underline" onClick={() => { reset(); setOpen(true); }}>Cards show: {current} · Change</button>;
   return (
     <span className="mt-1 flex flex-wrap items-center gap-2">
-      <label className="flex items-center gap-1 text-charcoal">Under the name, {side === "buyer" ? "buyer" : "seller"} cards show
-        <select className="input !w-auto !py-0.5 text-sm" value={pick} onChange={(e) => setPick(e.target.value as CardLineChoice)}>
-          {opts.filter((o) => !o.group).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          {groups.map((g) => <optgroup key={g} label={`${side === "buyer" ? "Buyer" : "Seller"} file: ${g}`}>{opts.filter((o) => o.group === g).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup>)}
-        </select>
-      </label>
+      <span className="text-charcoal">Under the name, {side === "buyer" ? "buyer" : "seller"} cards show</span>
+      {picks.map((v, i) => (
+        <span key={i} className="flex items-center gap-1">
+          {i > 0 && <span className="muted">and</span>}
+          <select aria-label={i === 0 ? "First thing to show" : i === 1 ? "Second thing to show" : "Third thing to show"} className="input !w-auto !py-0.5 text-sm" value={v} onChange={(e) => setAt(i, e.target.value as CardLineChoice | "")}>
+            {i > 0 && <option value="">(nothing)</option>}
+            {opts.filter((o) => !o.group).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {groups.map((g) => <optgroup key={g} label={`${side === "buyer" ? "Buyer" : "Seller"} file: ${g}`}>{opts.filter((o) => o.group === g).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup>)}
+          </select>
+        </span>
+      ))}
       <button type="button" className="btn btn-primary !py-0.5" disabled={pending} onClick={save}>Save</button>
       <button type="button" className="btn !py-0.5" disabled={pending} onClick={() => setOpen(false)}>Cancel</button>
       {error && <span role="alert" className="text-bad">{error}</span>}
+      <span className="w-full text-xs muted">Tip: pick a low price then a high price to show them as a range, like $500k–$550k.</span>
     </span>
   );
 }
