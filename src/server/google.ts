@@ -311,7 +311,7 @@ export async function sendGmail(m: { to: string[]; replyTo?: string | null; subj
   }
 }
 
-type GMsg = { id: string; internalDate?: string; payload?: { headers?: { name: string; value: string }[] } & Parameters<typeof messageText>[0] };
+type GMsg = { id: string; internalDate?: string; labelIds?: string[]; payload?: { headers?: { name: string; value: string }[] } & Parameters<typeof messageText>[0] };
 const SYNC_EVERY = 3 * 60000, FIRST_LOOKBACK = 30 * 86400000;
 
 /**
@@ -334,7 +334,38 @@ export async function syncGmail(): Promise<number> {
       if (hasScope(c, GMAIL_READ_SCOPE)) added += await syncSince(Date.now() - 3 * 86400000, c.email, c.userId, c.id).catch(() => 0);
     }
   }
+  for (const c of [...(shared ? [shared] : []), ...own]) await removeSyncedDrafts(c).catch(() => null);
   return added;
+}
+
+/**
+ * One-time clean-up (owner report 2026-12-17): drafts were read as sent emails, so one email showed up five times.
+ * Each synced outgoing email from the last 35 days is checked once with Gmail: a draft, or one that no longer exists
+ * (a draft Gmail replaced when it was sent), comes off the timeline. Only the IDs are kept in the log, no message text.
+ */
+async function removeSyncedDrafts(c: { id: string; userId: string; scopes: string }) {
+  if (!hasScope(c, GMAIL_READ_SCOPE)) return;
+  const flag = `gmail.draftCleanup.2026-12-17.${c.id}`;
+  if (await db.appSetting.findUnique({ where: { key: flag } })) return;
+  const mine = await db.appSetting.create({ data: { key: flag, value: new Date().toISOString() } }).then(() => true, () => false);
+  if (!mine) return;
+  const rows = await db.timelineEntry.findMany({
+    where: { kind: "email", authorId: c.userId, lineUserId: c.userId, gmailId: { not: null }, createdAt: { gte: new Date(Date.now() - 35 * 86400000) } },
+    select: { id: true, gmailId: true, personId: true }, take: 2000,
+  });
+  const byMsg = new Map<string, typeof rows>();
+  for (const r of rows) { const k = r.gmailId!.split(":")[0]; byMsg.set(k, [...(byMsg.get(k) ?? []), r]); }
+  let removed = 0;
+  for (const [msgId, entries] of byMsg) {
+    const r = await gmail(`messages/${msgId}?format=minimal`, c.id);
+    if (!r) return; // not connected any more
+    const gone = r.status === 404 || (r.ok && ((await r.json()) as GMsg).labelIds?.includes("DRAFT"));
+    if (!gone) continue;
+    await db.timelineEntry.deleteMany({ where: { id: { in: entries.map((e) => e.id) } } });
+    removed += entries.length;
+  }
+  await db.appSetting.update({ where: { key: flag }, data: { value: { at: new Date().toISOString(), checked: byMsg.size, removed } } });
+  if (removed) await logActivity(c.userId, "delete", "timelineEntry", c.id, `Removed ${removed} Gmail draft${removed === 1 ? "" : "s"} that showed as sent emails`);
 }
 
 async function syncOne(c: { id: string; email: string; userId: string; scopes: string; gmailSyncedAt: Date | null }): Promise<number> {
@@ -398,7 +429,7 @@ async function syncSince(fromMs: number, accountEmail: string, accountUserId: st
   const ids: string[] = [];
   let page = "";
   for (let i = 0; i < 5; i++) {
-    const r = await gmail(`messages?maxResults=100&q=${encodeURIComponent(`after:${Math.floor(fromMs / 1000)} -in:chats -in:spam -in:trash`)}${page ? `&pageToken=${page}` : ""}`, connId);
+    const r = await gmail(`messages?maxResults=100&q=${encodeURIComponent(`after:${Math.floor(fromMs / 1000)} -in:chats -in:spam -in:trash -in:drafts`)}${page ? `&pageToken=${page}` : ""}`, connId);
     if (!r) throw new Error("list: no token");
     if (!r.ok) throw new Error(`list: ${await gmailError(r, "sync")}`);
     const j = (await r.json()) as { messages?: { id: string }[]; nextPageToken?: string };
@@ -415,6 +446,8 @@ async function syncSince(fromMs: number, accountEmail: string, accountUserId: st
     const r = await gmail(`messages/${id}?format=full`, connId);
     if (!r?.ok) continue;
     const m = (await r.json()) as GMsg;
+    // Drafts aren't emails yet (owner report 2026-12-17: each auto-save of a draft showed as another sent email).
+    if (m.labelIds?.includes("DRAFT")) continue;
     const h = (n: string) => m.payload?.headers?.find((x) => x.name.toLowerCase() === n)?.value ?? "";
     const from = addressesIn(h("from")), to = addressesIn(`${h("to")}, ${h("cc")}`);
     const outbound = from.some((a) => team.has(a));
