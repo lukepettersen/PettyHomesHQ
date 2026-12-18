@@ -172,7 +172,7 @@ function SalesList({ rows, today, columns }: { rows: SaleView[]; today: string; 
       <div className="flex flex-wrap items-center gap-2">
         <input className="input w-full py-1 text-sm sm:w-64" placeholder="Find a client, address or referral" aria-label="Find a sale" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className={sel} aria-label="Year" value={year} onChange={(e) => setYear(e.target.value)}><option value="all">All years</option>{years.map((y) => <option key={y}>{y}</option>)}</select>
-        <select className={sel} aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="all">Any status</option>{Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select className={sel} aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="all">Any status</option>{Object.entries(STATUS_LABEL).filter(([k]) => k !== "fell_through").map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <select className={sel} aria-label="Side" value={side} onChange={(e) => setSide(e.target.value)}><option value="all">Buyer & seller</option><option value="buyer">Buyer</option><option value="seller">Seller</option></select>
         <span className="text-sm muted">{shown.length} sales · {$(shown.reduce((a, r) => a + r.price, 0))}</span>
         <span className="ml-auto flex gap-2">

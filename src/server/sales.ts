@@ -39,7 +39,7 @@ export async function loadPersonSales(personId: string) {
 
 export async function loadSales(user: SalesUser) {
   ownerOnly(user);
-  const rows = await db.sale.findMany({ where: { deletedAt: null }, orderBy: [{ closeDate: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
+  const rows = await db.sale.findMany({ where: { deletedAt: null, status: { not: "fell_through" } }, orderBy: [{ closeDate: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
     include: { money: true, people: { include: { person: { select: { id: true, name: true, deletedAt: true } } } } } });
   return rows.map((r) => ({
     id: r.id, paId: r.paId, status: r.status, side: r.side, clientName: r.clientName, address: r.address, city: r.city, zip: r.zip,
