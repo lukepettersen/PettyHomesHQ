@@ -1662,6 +1662,13 @@ None right now. New ones get added here.
   pick the template and the photo (from their Files card, or upload), check the filled-in words (beds/baths/garage from
   the deal's answers by name, city and street from the address, price, first name), see it, **Download post** (PNG).
 
+- **Make post checklist step** *(owner request 2026-12-19)*: Admin → Checklists has a step type **Make post** with a
+  **Post template** picker (the templates from Admin → Post templates). On the step's due date, from 8:00am Central, HQ
+  draws the post on the server (same drawing as Make post: deal address and price, using the contract's address and
+  price when there is one), saves it to the contact's Files card as "Post - <template> - <street>.png", notes it on the
+  task and pings the assignee (bell; Open downloads it). The house photo is the photo starred **★ Cover photo** on the
+  Files card (☆ Make cover on any photo; one per contact), else the newest photo there. With no photo the assignee is
+  told to add one, and adding or starring a photo makes it right away. The task stays open to post and check off.
 - **See HQ as a teammate** *(owner request 2026-11-26)*: My settings (⚙) → **View as Alyssa**: HQ shows exactly what
   she sees (her tasks, Messages, permissions; no Sales, Whiteboard or commissions) with a blue banner and **Back to my
   view**. Look only: every action refuses while it's on, calling in the browser and task pop-ups stay off, and it

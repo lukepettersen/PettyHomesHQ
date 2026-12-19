@@ -9,7 +9,7 @@ import { longIso } from "@/lib/tasks";
 import { deleteTemplate, duplicateTemplate, moveTemplate, saveTemplate, updateOpenDeals } from "./actions";
 import { FolderList } from "@/components/FolderList";
 
-type Props = { roles: { id: string; name: string }[]; messages: { id: string; kind: string; name: string; folder: string }[]; templates: Template[]; statuses: StatusRow[]; team: string[]; tags: string[]; stages: string[]; today: string; initialId: string | null };
+type Props = { roles: { id: string; name: string }[]; messages: { id: string; kind: string; name: string; folder: string }[]; templates: Template[]; statuses: StatusRow[]; team: string[]; tags: string[]; stages: string[]; posts: { id: string; name: string }[]; today: string; initialId: string | null };
 const blankStep = (): Step => ({ id: newId("s"), name: "New step", assignee: "", type: "task", days: 0, dir: "on", anchor: "start", cond: "always" });
 
 export function TemplatesClient(p: Props) {
@@ -48,7 +48,7 @@ export function TemplatesClient(p: Props) {
   );
 }
 
-function Editor({ t: initial, statuses, team, roles, tags, stages, today, templates, messages, folders, onDirty, onSelect, offer, onOffer }: Props & {
+function Editor({ t: initial, statuses, team, roles, tags, stages, posts, today, templates, messages, folders, onDirty, onSelect, offer, onOffer }: Props & {
   folders: string[]; t: Template; onDirty: (d: boolean) => void; onSelect: (id: string | null) => void;
   offer: { id: string; uses: number; synced: string; names?: string[] } | null; onOffer: (o: { id: string; uses: number; synced: string; names?: string[] } | null) => void;
 }) {
@@ -266,6 +266,15 @@ function Editor({ t: initial, statuses, team, roles, tags, stages, today, templa
                   </label>
                 )}
                 {(s.type === "email" || s.type === "text") && <AutoSendFields step={s} team={team} roles={roles} field={field} onChange={(auto) => setStep(i, si, { auto })} />}
+                {s.type === "post" && (
+                  <label className="flex items-center gap-1 text-xs font-semibold muted">Post template
+                    <select className={field} value={s.postTemplateId ?? ""} onChange={(e) => setStep(i, si, { postTemplateId: e.target.value || undefined })}>
+                      <option value="">Pick a post template…</option>{posts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                      {s.postTemplateId && !posts.some((x) => x.id === s.postTemplateId) && <option value={s.postTemplateId}>(removed)</option>}
+                    </select>
+                    <span className="font-normal">On its due date (from 8am) HQ makes the post with the deal and the cover photo on their Files card, saves it there and pings the assignee.{!posts.length && " Make a post template first in Admin → Post templates."}</span>
+                  </label>
+                )}
                 {s.type === "stage" && (
                   <label className="flex items-center gap-1 text-xs font-semibold muted">Change contact&apos;s stage to
                     <select className={field} value={s.stage ?? ""} onChange={(e) => setStep(i, si, { stage: e.target.value || undefined })}>

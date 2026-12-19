@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   deploymentId: process.env.RAILWAY_DEPLOYMENT_ID || process.env.RAILWAY_GIT_COMMIT_SHA || undefined,
   // Uploads pass through the sign-in proxy, which otherwise cuts request bodies off at 10 MB (Files card allows 100 MB).
   experimental: { proxyClientMaxBodySize: "101mb" },
+  // The post drawing library (checklist "Make post" steps) is a native add-on: load it from node_modules, not bundled.
+  serverExternalPackages: ["@napi-rs/canvas"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

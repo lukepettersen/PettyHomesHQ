@@ -4,6 +4,8 @@ import { authOptions } from "@/server/auth";
 import { db } from "@/server/db";
 import { logActivity } from "@/server/activity";
 import { putFile, storageConnected } from "@/server/storage";
+import { retryPosts } from "@/server/postMaker";
+import { isPhotoName } from "@/lib/postTemplates";
 import { MAX_BYTES, safeName, storageProblem, uploadProblem } from "@/lib/documents";
 
 export const dynamic = "force-dynamic";
@@ -35,5 +37,6 @@ export async function POST(req: Request) {
   }
   const doc = await db.document.create({ data: { personId: person.id, name, size: file.size, contentType, key, uploadedById: user.id } });
   await logActivity(user.id, "create", "document", doc.id, `Uploaded "${name}" for ${person.name}`);
+  if (isPhotoName(name)) await retryPosts(person.id); // a "Make post" step waiting on a photo tries again
   return Response.json({ id: doc.id, name });
 }

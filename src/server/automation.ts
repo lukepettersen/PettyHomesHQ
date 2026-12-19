@@ -87,6 +87,8 @@ function stepData(t: Template, spec: Spec, ctx: Ctx, who: (first: string) => str
     // "Ask by text": the assignee gets a text at its due time; replying YES checks it off (owner request 2026-10-30).
     askState: (s.type === "task" || s.type === "call") && s.ask && spec.due ? "pending" : null,
     askKind: (s.type === "task" || s.type === "call") && s.ask ? (s.ask === "consult" ? "consult" : "done") : null, // kept while it waits for its date
+    // "Make post": HQ makes the post when the step comes due (owner request 2026-12-19).
+    postTemplate: s.type === "post" ? s.postTemplateId ?? null : null, postState: s.type === "post" && s.postTemplateId && spec.due ? "pending" : null,
     title: s.name, kind: s.type, phase: spec.phase, anchor: s.dir === "none" ? null : s.anchor, offsetDays: s.dir === "none" ? null : offsetOf(s),
     dueDate: spec.due ? dateFromIso(spec.due) : null, dueTime: !spec.due ? null : autoTime ? autoTime : minutesOffset(s) != null ? (ctx.times?.[s.anchor] ? timeBefore(ctx.times[s.anchor]!, minutesOffset(s)!) : null) : offsetOf(s) === 0 ? ctx.times?.[s.anchor] ?? null : null,
     offsetMinutes: minutesOffset(s), // positive = before, negative = after
@@ -153,13 +155,16 @@ export async function syncTemplateToOpen(t: Template, userId: string): Promise<{
         const handDated = (!task.anchor && spec.step.dir !== "none") || (!pa && CONTRACT_ANCHORS.includes(task.anchor as Anchor));
         // An ask already sent or answered stays that way; a step that stopped asking stops.
         const askState = !d.askKind ? (task.askState === "pending" ? null : task.askState) : task.askState ? task.askState : d.askState ?? (task.dueDate ? "pending" : null);
-        const next = { ...d, autoSend: d.autoSend ?? task.autoSend ?? undefined, autoState, askState, assigneeId: task.assigneeId,
+        // A post already made (or waiting on a photo) stays that way; a step that stopped making one stops.
+        const postState = !d.postTemplate ? (task.postState === "pending" ? null : task.postState) : task.postState && task.postTemplate === d.postTemplate ? task.postState : d.postState ?? (task.dueDate ? "pending" : null);
+        const next = { ...d, autoSend: d.autoSend ?? task.autoSend ?? undefined, autoState, askState, postState, assigneeId: task.assigneeId,
           ...(handDated ? { anchor: task.anchor, offsetDays: task.offsetDays, offsetMinutes: task.offsetMinutes, dueDate: task.dueDate, dueTime: task.dueTime } : {}),
           // "Right away" keeps the time it got when it started, so editing the checklist doesn't keep moving it.
           ...(d.autoSend?.time === SEND_NOW && task.dueTime && (task.dueDate?.getTime() ?? null) === (d.dueDate?.getTime() ?? null) ? { dueTime: task.dueTime } : {}) };
         const same = task.title === next.title && task.kind === next.kind && task.phase === next.phase && task.anchor === next.anchor && task.offsetDays === next.offsetDays && task.offsetMinutes === next.offsetMinutes
           && (task.dueDate?.getTime() ?? null) === (next.dueDate?.getTime() ?? null) && task.dueTime === next.dueTime && task.assigneeId === next.assigneeId && task.advanceStatusId === next.advanceStatusId
-          && JSON.stringify(task.autoSend ?? null) === JSON.stringify(next.autoSend ?? null) && task.autoState === next.autoState && task.askState === next.askState && task.askKind === next.askKind;
+          && JSON.stringify(task.autoSend ?? null) === JSON.stringify(next.autoSend ?? null) && task.autoState === next.autoState && task.askState === next.askState && task.askKind === next.askKind
+          && task.postTemplate === next.postTemplate && task.postState === next.postState;
         if (same) continue;
         await tx.task.update({ where: { id: task.id }, data: { ...next, autoSend: next.autoSend === undefined ? undefined : (next.autoSend as object) } });
         out.updated++; changed = true;
@@ -368,8 +373,9 @@ export async function consultChanged(tx: Tx, personId: string, userId: string | 
 }
 
 /** An automatic or "ask by text" step that was waiting for its date starts waiting to send once it has one. */
-const autoOn = (t: { autoSend: unknown; autoState: string | null; askKind: string | null; askState: string | null }, due: Date | null) => ({
-  ...(t.autoSend && !t.autoState && due ? { autoState: "pending" } : {}), ...(t.askKind && !t.askState && due ? { askState: "pending" } : {}) });
+const autoOn = (t: { autoSend: unknown; autoState: string | null; askKind: string | null; askState: string | null; postTemplate?: string | null; postState?: string | null }, due: Date | null) => ({
+  ...(t.autoSend && !t.autoState && due ? { autoState: "pending" } : {}), ...(t.askKind && !t.askState && due ? { askState: "pending" } : {}),
+  ...(t.postTemplate && !t.postState && due ? { postState: "pending" } : {}) });
 
 /** A consult booked again (owner request 2026-10-29): steps timed from the consult that were already done (or
  *  deleted) start over for the new one; steps timed from the start date don't repeat. Returns tasks made. */

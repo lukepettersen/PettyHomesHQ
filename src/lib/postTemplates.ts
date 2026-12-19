@@ -69,3 +69,19 @@ export function fitText(text: string, w: number, h: number, size: number, measur
   }
   return { size: 8, lines: [text] };
 }
+
+// "Make post" checklist steps (owner request 2026-12-19): HQ makes the post by itself when the step comes due.
+export const POST_FILE_PREFIX = "Post - ";
+export const isPhotoName = (name: string) => /\.(jpe?g|png|webp)$/i.test(name);
+
+/** The house photo for a made post: the starred cover photo, else the newest photo on the Files card. Posts HQ made are skipped. */
+export function pickCover<T extends { name: string; cover: boolean; createdAt: Date }>(docs: T[]): T | null {
+  const photos = docs.filter((d) => isPhotoName(d.name) && !d.name.startsWith(POST_FILE_PREFIX));
+  return photos.find((d) => d.cover) ?? [...photos].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null;
+}
+
+/** The made post's file name: "Post - Just Sold story - 2030 Ridge Dr.png". */
+export function postFileName(templateName: string, street: string): string {
+  const clean = (s: string) => s.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+  return `${POST_FILE_PREFIX}${clean(templateName) || "Post"}${street.trim() ? ` - ${clean(street).slice(0, 60)}` : ""}.png`;
+}

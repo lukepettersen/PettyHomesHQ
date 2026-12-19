@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { isoFromDate, todayCentral } from "@/lib/normalize";
 import { TemplatesClient } from "./TemplatesClient";
 import { loadForm } from "@/server/pa";
+import { loadPostTemplates } from "@/server/postTemplates";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         Due dates count from the start date or a contract date and move when that date changes. If the date isn&apos;t set yet, the task waits for it.
       </p>
       <TemplatesClient roles={[...roles].map(([id, name]) => ({ id, name }))} messages={messages} templates={templates} statuses={[...statuses.buyer, ...statuses.listing]} team={team.map((m) => m.name.split(/\s+/)[0])}
-        tags={tags.map((t) => t.name)} stages={stages.map((s) => s.name)} today={isoFromDate(todayCentral())} initialId={sp.t ?? templates[0]?.id ?? null} />
+        tags={tags.map((t) => t.name)} stages={stages.map((s) => s.name)} posts={(await loadPostTemplates()).map((x) => ({ id: x.id, name: x.name }))} today={isoFromDate(todayCentral())} initialId={sp.t ?? templates[0]?.id ?? null} />
     </>
   );
 }

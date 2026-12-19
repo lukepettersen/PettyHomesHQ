@@ -182,7 +182,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             team={tasks.team.map((m) => m.name)} callTemplates={templates.filter((t) => ["phonecall", "buyerconsult", "sellerconsult", "anyconsult"].includes(t.trigger ?? "")).map((t) => ({ name: t.name, trigger: t.trigger!, steps: t.phases.reduce((n, ph) => n + ph.steps.length, 0) }))}
             activeKinds={files.filter((f) => !f.closedAt).map((f) => f.kind)} statuses={fileStatuses} canSeeCommission={canSeeCommission} />
           <FilesCard personId={p.id} connected={storageConnected()} isAdmin={hasPermission(user.permissions, "manageUsers")}
-            docs={docs.map((d) => ({ id: d.id, name: d.name, size: d.size, date: d.createdAt.toISOString().slice(0, 10) }))} />
+            docs={docs.map((d) => ({ id: d.id, name: d.name, size: d.size, date: d.createdAt.toISOString().slice(0, 10), cover: d.cover }))} />
         </StickySide>
       </div>
     </div>

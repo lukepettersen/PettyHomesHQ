@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { extLabel, sizeLabel, uploadProblem } from "@/lib/documents";
 import { shortDay } from "@/lib/files";
-import { deleteDocument } from "../docActions";
+import { deleteDocument, setCoverPhoto } from "../docActions";
+import { isPhotoName, POST_FILE_PREFIX } from "@/lib/postTemplates";
 
-type Doc = { id: string; name: string; size: number; date: string };
+type Doc = { id: string; name: string; size: number; date: string; cover: boolean };
 
 /** Contact page → Files: upload, download, delete (two-step). Off until file storage is connected. */
 export function FilesCard({ personId, docs, connected, isAdmin }: { personId: string; docs: Doc[]; connected: boolean; isAdmin: boolean }) {
@@ -51,6 +52,12 @@ export function FilesCard({ personId, docs, connected, isAdmin }: { personId: st
                   <span className="text-xs muted">{shortDay(d.date)} · {sizeLabel(d.size)}</span>
                   <span className="mt-0.5 flex gap-3 text-xs">
                     <a className="font-semibold text-accent hover:underline" href={`/api/documents/${d.id}`}>Download</a>
+                    {isPhotoName(d.name) && !d.name.startsWith(POST_FILE_PREFIX) && (
+                      <button type="button" className={`font-semibold hover:underline ${d.cover ? "text-[#9a6400]" : "muted"}`} aria-pressed={d.cover}
+                        title="The house photo checklist posts use" onClick={async () => { const r = await setCoverPhoto(d.id, !d.cover); if (!r.ok) setError(r.error); else router.refresh(); }}>
+                        {d.cover ? "★ Cover photo" : "☆ Make cover"}
+                      </button>
+                    )}
                     <button type="button" className="font-semibold text-bad hover:underline" onBlur={() => setConfirm(null)}
                       onClick={async () => { if (confirm !== d.id) { setConfirm(d.id); return; } const r = await deleteDocument(d.id); if (!r.ok) setError(r.error); else router.refresh(); }}>
                       {confirm === d.id ? "Click again to delete" : "Delete"}

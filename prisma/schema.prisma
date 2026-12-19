@@ -359,6 +359,9 @@ model Task {
   autoSend        Json? // checklist step that sends by itself: { from, to, time } (owner request 2026-10-29)
   autoState       String? // pending | sending | sent | failed | off (turned off by someone)
   autoError       String?
+  postTemplate  String? // "Make post" step: the post template id (owner request 2026-12-19)
+  postState     String? // pending | made | nophoto | failed
+  postError     String?
   askState      String? // "Ask by text": pending | asked | answered | off (owner request 2026-10-30)
   askedAt       DateTime?
   askKind       String? // "done" (YES checks it off) | "consult" (a reply books a consult)
@@ -373,6 +376,7 @@ model Task {
   @@index([assigneeId, completedAt])
   @@index([autoState, dueDate])
   @@index([askState, dueDate])
+  @@index([postState, dueDate])
   @@index([fileId])
   @@index([paId])
 }
@@ -592,6 +596,7 @@ model Document {
   contentType  String
   key          String    @unique
   uploadedById String?
+  cover        Boolean   @default(false) // the house photo "Make post" steps use (owner request 2026-12-19)
   createdAt    DateTime  @default(now())
   deletedAt    DateTime?
 
