@@ -1,6 +1,6 @@
 // Merge fields for text and email templates (SPEC.md §8, §13). Pure, unit tested in merge.test.ts.
 // Every question on the purchase agreement and buyer/listing forms is a merge field too (formMergeFields);
-// commission and BAC fill in only for people with "See commissions".
+// commission % and BAC fill in for everyone; the commission dollar total only with "See commissions" (owner 2026-12-22).
 import type { PaSection } from "./pa";
 import { splitCouple } from "@/lib/normalize";
 

@@ -22,8 +22,9 @@ function fileInclude(user: SessionUser) {
 }
 
 export async function loadPersonFiles(personId: string, user: SessionUser): Promise<FileView[]> {
-  const files = await db.clientFile.findMany({ where: { personId, deletedAt: null }, include: fileInclude(user), orderBy: [{ closedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }] });
-  return files.map((f) => toFileView(f, hasPermission(user.permissions, "seeCommissions")));
+  // Commission % and BAC show on the contact page's deal forms for the whole team (owner 2026-12-22).
+  const files = await db.clientFile.findMany({ where: { personId, deletedAt: null }, include: { ...fileInclude(user), commission: true }, orderBy: [{ closedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }] });
+  return files.map((f) => toFileView(f, true));
 }
 
 type Next = { nextTask: { title: string; due: string | null } | null; overdue: number; assignees: string[] };

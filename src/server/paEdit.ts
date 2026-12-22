@@ -1,3 +1,4 @@
+import { COMMISSION_TERMS_FOR_TEAM } from "@/server/permissions";
 import "server-only";
 import { db } from "@/server/db";
 import { UserError } from "@/server/safe";
@@ -35,7 +36,7 @@ export function cleanOrThrow(form: PaSection[], answers: Answers, canComm: boole
 export async function saveContractAnswers(user: { id: string; permissions: string[] }, paId: string, raw: Answers, how = "") {
   const pa = await db.purchaseAgreement.findFirst({ where: { id: paId, deletedAt: null }, include: { file: { include: { person: { select: { name: true } } } } } });
   if (!pa) throw new UserError("That contract was deleted.");
-  const canComm = hasPermission(user.permissions as never, "seeCommissions");
+  const canComm = COMMISSION_TERMS_FOR_TEAM;
   const form = await loadForm(pa.side as "buyer" | "seller");
   const c = cleanOrThrow(form, raw, canComm);
   const status = obj(pa.dateStatus), orig = obj(pa.originalDates);
@@ -66,6 +67,6 @@ export async function saveContractAnswers(user: { id: string; permissions: strin
 export async function loadContract(paId: string, permissions: string[]) {
   const pa = await db.purchaseAgreement.findFirst({ where: { id: paId, deletedAt: null }, include: { commission: true, file: { include: { person: { select: { id: true, name: true } } } } } });
   if (!pa) return null;
-  const view = toPaView(pa, hasPermission(permissions as never, "seeCommissions"));
+  const view = toPaView(pa, COMMISSION_TERMS_FOR_TEAM || hasPermission(permissions as never, "seeCommissions"));
   return { pa, view, form: await loadForm(view.side), answers: answersOf(view) };
 }

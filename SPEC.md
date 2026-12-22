@@ -584,7 +584,7 @@ scrolls with it until its last card is on screen, then stays put while the middl
   Show only if), plus **Shown at** (every status or chosen statuses). The starting forms ask
   the questions listed above. Listing address can't be removed (when it's asked in two sections, either copy can go as long as one stays; a copy is labelled "Same question (and answer) as …", owner 2026-10-29).
 - Starting a buyer or listing tags the person **Buyer** or **Seller**.
-- **BAC** is treated like commission: only users with "See commissions" see or edit it.
+- **BAC** is treated like commission % (owner 2026-12-22): everyone who works deals sees and edits both on deal and contract forms; the commission dollar total is owner only.
 
 ### 7.2 Statuses (editable)
 - Buyer: Consult scheduled → Consult complete → Rep signed → Showing homes → Submitting
@@ -659,7 +659,7 @@ scrolls with it until its last card is on screen, then stays put while the middl
 - **Default seller-side form:** same property, dates and notes; contract adds Buyer's
   financing (Conventional/FHA/VA/Cash/Other); people sections are Buyer's agent, Buyer's
   lender, Buyer's title, Seller's title.
-- Commission shows as "2.7% · $8,424" (anyone with "See commissions").
+- Commission shows as "2.7% · $8,424" for the owner ("See commissions"); others see just "2.7%" (owner 2026-12-22).
 - **Deal box layout** *(owner-approved mockup 2026-10-28; the same for buyer and seller deals, before and after a
   contract)*: one header with the Buyer/Seller chip, the street (or the buyer file's name), city and price once, and
   the status: a status picker before a contract; "Under contract" or "Pending" plus "Next: Inspection deadline Nov 2
@@ -930,7 +930,7 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
   agreement and buyer/listing forms** (a new question becomes a merge field automatically),
   grouped in Admin → Text & email templates. Money, dates and times are written out
   ("$389,000", "Friday, November 20", "10:00am"). Commission, BAC and commission amount
-  ({commission}, {bac}, {commission_amount}) fill in only for people with "See commissions".
+  ({commission}, {bac}, {commission_amount}) fill in for everyone except {commission_amount}, which fills only for the owner ("See commissions", owner 2026-12-22).
 - **Change stage** step *(owner request 2026-10-21)*: sets the contact's stage (e.g. Past Client) when the template runs, like Add/remove tags (no task; noted on their timeline). The editor hides Assignee and Due on these steps and says so (owner 2026-10-29).
 - **Automatic tag changes on close** *(new)*: a step type "Add/remove tags" so closing adds
   Past Client, Email Newsletter, Mailers, Petty Homes Event List, Real Estate Health Check
@@ -1678,7 +1678,9 @@ None right now. New ones get added here.
   view**. Look only: every action refuses while it's on, calling in the browser and task pop-ups stay off, and it
   ends after 8 hours. Cookie `hq_view_as`, honored only for the owner.
 - **Commissions are the owner's only** *(owner rule, enforced 2026-11-26)*: "See commissions" only ever reaches the
-  owner, whatever a role says, so commission % and BAC never show or export for anyone else.
+  owner, whatever a role says. *Changed 2026-12-22 (owner):* commission % and BAC now show and are editable for the team on
+  the contact page's deal and contract forms (Submit PA, Edit contract, deal file) and fill in merge fields, so Alyssa can
+  enter them; the commission dollar total, the Sales tab, the Pipeline board, exports and the Claude connector stay owner only.
 - **Referred by from sales** *(owner request 2026-11-26)*: a sale's "Referred from" fills its contacts' **Referred by**
   when theirs is empty (or still matches what the sale said before); done once for past sales too.
 

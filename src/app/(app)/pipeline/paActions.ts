@@ -1,5 +1,6 @@
 "use server";
 
+import { COMMISSION_TERMS_FOR_TEAM } from "@/server/permissions";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/server/db";
@@ -46,7 +47,7 @@ export async function addPurchaseAgreement(input: z.input<typeof addSchema>) {
     const file = await db.clientFile.findFirst({ where: { id: v.fileId, deletedAt: null, closedAt: null }, include: { person: { select: { name: true } } } });
     if (!file) throw new UserError("That file was closed or deleted.");
     if (await db.purchaseAgreement.findFirst({ where: { fileId: file.id, state: "active", deletedAt: null } })) throw new UserError("This file already has an active contract. Mark it closed or fell through first.");
-    const canComm = hasPermission(user.permissions, "seeCommissions");
+    const canComm = COMMISSION_TERMS_FOR_TEAM;
     const form = await loadForm(v.side);
     const c = clean(form, v.answers, canComm);
     const today = isoFromDate(todayCentral());

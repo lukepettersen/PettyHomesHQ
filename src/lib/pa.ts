@@ -253,6 +253,7 @@ export type PaView = {
   id: string; fileId: string; side: Side; state: "active" | "closed" | "fell_through"; address: string; price: number; answers: Answers;
   dates: Record<DateKey, string | null>; writtenStatementNA: boolean; dateStatus: Partial<Record<DateKey, DateStatus>>; originalDates: Partial<Record<DateKey, string>>;
   endedOn: string | null; commission: string | null; bac: string | null;
+  showTotal?: boolean; // the commission dollar total: owner only ("See commissions")
   partners: Record<string, { id: string; name: string; email?: string; phone?: string }>; // people section → the contact picked for it (first email and phone)
 };
 

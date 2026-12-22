@@ -33,3 +33,7 @@ export const DEFAULT_ROLES: Record<string, Permission[]> = {
 export function hasPermission(perms: readonly string[] | undefined, perm: Permission): boolean {
   return !!perms?.includes(perm);
 }
+
+/** Commission % and BAC on deals: everyone who works deals enters and sees them (owner 2026-12-22, so Alyssa can fill in
+ *  contracts). The commission dollar total and the Sales tab stay "See commissions" (owner only). */
+export const COMMISSION_TERMS_FOR_TEAM = true;

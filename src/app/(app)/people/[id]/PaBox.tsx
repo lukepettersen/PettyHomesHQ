@@ -81,7 +81,7 @@ export function paFacts(pa: PaView, forms: Record<Side, PaSection[]>): [string, 
     .map((f): [string, string] => [f.label, f.type === "datetime" ? fmtDateTime(a[f.key]) : f.type === "date" ? shortDay(a[f.key]) : a[f.key]]);
   return ([
     ["Price", money(pa.price)], ["Earnest money", a.em ? `${money(+a.em)}${a.emTo ? ` · to ${a.emTo}` : ""}` : ""], ["Seller contributions", a.sc ? moneyOrPctShown(a.sc) : ""],
-    ["Commission", pa.commission ? commissionLine(pa.commission, pa.price) : ""], ["BAC", pa.bac ? money(+pa.bac) : ""], ["Financing", a.fin ?? ""],
+    ["Commission", pa.commission ? (pa.showTotal ? commissionLine(pa.commission, pa.price) : `${pa.commission}%`) : ""], ["BAC", pa.bac ? money(+pa.bac) : ""], ["Financing", a.fin ?? ""],
     ["Property", [a.ptype, a.year && `built ${a.year}`, a.hoa === "Yes" && "HOA", a.newc === "Yes" && "New construction"].filter(Boolean).join(" · ")],
     ...extras,
   ] as [string, string][]).filter(([, x]) => x);
@@ -138,10 +138,10 @@ export function PeopleList({ people }: { people: DealPerson[] }) {
   );
 }
 
-/** Deal at a glance under contract: price, seller paid closing costs, commission (owner-only, stripped on the server). */
+/** Deal at a glance under contract: price, seller paid closing costs, commission % (dollar total owner only). */
 export function GlanceMoney({ pa }: { pa: PaView }) {
   const rows = ([["Price", money(pa.price)], ["Closing costs", pa.answers.sc ? moneyOrPctShown(pa.answers.sc) : ""],
-    ["Commission", pa.commission ? commissionLine(pa.commission, pa.price) : ""]] as [string, string][]).filter(([, v]) => v);
+    ["Commission", pa.commission ? (pa.showTotal ? commissionLine(pa.commission, pa.price) : `${pa.commission}%`) : ""]] as [string, string][]).filter(([, v]) => v);
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
       {rows.map(([k, v]) => <div key={k} className="min-w-0"><dt className="truncate text-xs muted" title={k === "Closing costs" ? "Seller paid closing costs" : k}>{k}</dt><dd className="text-lg font-extrabold">{v}</dd></div>)}

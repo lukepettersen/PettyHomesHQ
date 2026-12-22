@@ -37,9 +37,9 @@ export async function mergeFor(user: SessionUser, personId: string | null, where
   const fields = formMergeFields(forms);
   const extra: Record<string, string> = Object.fromEntries(fields.map((f) => [f.key, ""]));
   if (p) {
-    const pa = await db.purchaseAgreement.findFirst({ where: where.paId ? { id: where.paId } : { state: "active", deletedAt: null, file: { personId: p.id, deletedAt: null, ...(where.fileId ? { id: where.fileId } : {}) } }, orderBy: { createdAt: "desc" }, include: { commission: canComm } });
-    const file = await db.clientFile.findFirst({ where: pa ? { id: pa.fileId } : { personId: p.id, deletedAt: null, closedAt: null, ...(where.fileId ? { id: where.fileId } : {}) }, orderBy: { createdAt: "desc" }, include: { commission: canComm } });
-    const comm = (c: { commission: string; bac: string } | null | undefined): Record<string, string> => (canComm && c ? { commission: c.commission, bac: c.bac } : {});
+    const pa = await db.purchaseAgreement.findFirst({ where: where.paId ? { id: where.paId } : { state: "active", deletedAt: null, file: { personId: p.id, deletedAt: null, ...(where.fileId ? { id: where.fileId } : {}) } }, orderBy: { createdAt: "desc" }, include: { commission: true } });
+    const file = await db.clientFile.findFirst({ where: pa ? { id: pa.fileId } : { personId: p.id, deletedAt: null, closedAt: null, ...(where.fileId ? { id: where.fileId } : {}) }, orderBy: { createdAt: "desc" }, include: { commission: true } });
+    const comm = (c: { commission: string; bac: string } | null | undefined): Record<string, string> => (c ? { commission: c.commission, bac: c.bac } : {});
     if (file) Object.assign(extra, formValues(forms.find((f) => f.group === (file.kind === "listing" ? "Listing file" : "Buyer file"))!.sections,
       { ...obj(file.info), address: file.address ?? "", price: file.price ? String(file.price) : "", ...comm(file.commission) }));
     if (pa) {
@@ -60,6 +60,7 @@ export async function mergeFor(user: SessionUser, personId: string | null, where
   ctx.agentName = team.find((t) => t.isOwner)?.name ?? "";
   ctx.assistantName = team.find((t) => !t.isOwner)?.name ?? "";
   ctx.myName = user.name;
+  if (!canComm) extra.commission_amount = ""; // the dollar total is owner only (commission % and BAC fill for everyone)
   ctx.extra = extra;
   return { values: mergeValues(ctx), label: (k: string) => fields.find((f) => f.key === k)?.label ?? k };
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { COMMISSION_TERMS_FOR_TEAM } from "@/server/permissions";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/server/db";
@@ -44,7 +45,7 @@ export async function startFile(input: z.input<typeof startSchema>) {
     const person = await db.person.findFirst({ where: { id: v.personId, deletedAt: null }, select: { id: true, name: true } });
     if (!person) throw new UserError("That person was deleted.");
     const { status } = await statusIn(v.kind, v.statusId);
-    const canComm = hasPermission(user.permissions, "seeCommissions");
+    const canComm = COMMISSION_TERMS_FOR_TEAM;
     const c = await clean(v.kind, v.answers, status.id, canComm);
     if (v.kind === "listing" && status.name === "Active" && !c.info.active) c.info.active = isoFromDate(todayCentral());
     const tagName = v.kind === "buyer" ? "Buyer" : "Seller";
@@ -75,7 +76,7 @@ export async function updateFile(input: z.input<typeof editSchema>) {
     if (!f) throw new UserError("That file was deleted.");
     const kind = f.kind as FileKind;
     const { status } = await statusIn(kind, v.statusId);
-    const canComm = hasPermission(user.permissions, "seeCommissions");
+    const canComm = COMMISSION_TERMS_FOR_TEAM;
     const c = await clean(kind, v.answers, status.id, canComm);
     // Keep answers to questions not shown at this status (e.g. the consult date after the consult).
     const shown = c.shown;
