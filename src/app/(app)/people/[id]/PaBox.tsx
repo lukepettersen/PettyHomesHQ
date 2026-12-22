@@ -138,10 +138,10 @@ export function PeopleList({ people }: { people: DealPerson[] }) {
   );
 }
 
-/** Deal at a glance under contract: price, seller paid closing costs, commission % (dollar total owner only). */
+/** Deal at a glance under contract: price, seller paid closing costs, no commission (owner 2026-12-22). */
 export function GlanceMoney({ pa }: { pa: PaView }) {
-  const rows = ([["Price", money(pa.price)], ["Closing costs", pa.answers.sc ? moneyOrPctShown(pa.answers.sc) : ""],
-    ["Commission", pa.commission ? (pa.showTotal ? commissionLine(pa.commission, pa.price) : `${pa.commission}%`) : ""]] as [string, string][]).filter(([, v]) => v);
+  // No commission here, for anyone (owner 2026-12-22).
+  const rows = ([["Price", money(pa.price)], ["Closing costs", pa.answers.sc ? moneyOrPctShown(pa.answers.sc) : ""]] as [string, string][]).filter(([, v]) => v);
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
       {rows.map(([k, v]) => <div key={k} className="min-w-0"><dt className="truncate text-xs muted" title={k === "Closing costs" ? "Seller paid closing costs" : k}>{k}</dt><dd className="text-lg font-extrabold">{v}</dd></div>)}
