@@ -13,6 +13,7 @@ import { dedupeShowingsOnce } from "@/server/showings";
 import { heartbeat } from "@/server/errorReports";
 import { sendDuePushes } from "@/server/push";
 import { makeDuePosts } from "@/server/postMaker";
+import { markPastAutoTextsOnce } from "@/server/autoMarker";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
   await run("heartbeat", heartbeat); // Admin → Problems: "HQ was up at this minute, using this much memory"
   await run("event reminders re-sync", resyncRemindersOnce);
   await run("duplicate showings", dedupeShowingsOnce);
+  await run("mark past automatic texts", markPastAutoTextsOnce);
   const sent = await run("scheduled texts", sendDueTexts), auto = await run("automatic steps", () => sendDueAutoTasks());
   const emails = await run("scheduled emails", sendDueEmails), asks = await run("check-in texts", sendDueAsks);
   const bulk = await run("mass emails", () => sendBulkJobs()), bulkTexts = await run("mass texts", () => sendBulkTexts());

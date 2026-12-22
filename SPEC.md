@@ -180,7 +180,8 @@ Principles:
   to tap ("2 picked").
 - **Automatic marker** *(owner request 2026-12-22)*: a text HQ sent on its own shows a small chip after its time and
   status: **⚡ Mass text**, **⚡ Automatic** (checklist step), **⚡ Scheduled** or **⚡ Event reminder**. Texts typed and
-  sent right away have none. Texts sent before this change aren't marked. (`TextMessage.auto`.)
+  sent right away have none. Texts sent before this change are marked once by matching them to the scheduled text, mass text or checklist step
+  that sent them (texts that can't be matched stay unmarked). (`TextMessage.auto`, `src/server/autoMarker.ts`.)
 - **Messages on a phone** *(owner request 2026-11-02)*: like iPhone Messages: a folder menu (Inbox / Unread /
   Scheduled / Archived) and a compose button at the top, a big title, a rounded search, conversations with a blue dot
   for unread, two-line previews and ›. A conversation opens full screen with ‹ back, the person in the middle (tap for
