@@ -11,7 +11,7 @@ import { EmojiButton } from "@/components/EmojiButton";
 import { TextPhotoButton, TextPhotoPreviews } from "@/components/TextPhotos";
 import { PHOTO_ONLY } from "@/lib/textMedia";
 import { formatPhone } from "@/lib/normalize";
-import { sendProblem } from "@/lib/texting";
+import { AUTO_LABEL, sendProblem } from "@/lib/texting";
 import type { Bubble, GroupInfo, Thread, ThreadPerson } from "@/server/texting";
 import { MAX_GROUP } from "@/lib/groupText";
 import type { ScheduledRow } from "../people/[id]/FileTabs";
@@ -194,7 +194,7 @@ export function MessagesApp({ lines, line, threads, open, person, conversation, 
                         {!!m.reactions?.length && <span className="-mt-2 rounded-full border border-misty bg-white px-1.5 text-sm shadow-sm" aria-label={`Reactions: ${m.reactions.join(" ")}`}>{[...new Set(m.reactions)].join("")}{m.reactions.length > new Set(m.reactions).size ? ` ${m.reactions.length}` : ""}</span>}
                         <span className={`flex items-center gap-1 px-1 text-[11px] muted ${m.direction === "out" ? "flex-row-reverse" : ""}`}>
                           {!composer.blocked && m.body !== PHOTO_ONLY && <ReactButton id={m.id} out={m.direction === "out"} mine={m.mine ?? []} onDone={() => router.refresh()} />}
-                          <span>{clock(m.at)}{m.direction === "out" ? ` · ${m.by ? `${m.by} · ` : ""}${STATUS[m.status] ?? m.status}` : ""}</span>
+                          <span>{clock(m.at)}{m.direction === "out" ? ` · ${m.by ? `${m.by} · ` : ""}${STATUS[m.status] ?? m.status}` : ""}{m.auto && <span className="ml-1 rounded-full bg-sunken px-1.5 py-px font-semibold" title="HQ sent this on its own">⚡ {AUTO_LABEL[m.auto] ?? "Automatic"}</span>}</span>
                         </span>
                         {m.error && ["failed", "undelivered"].includes(m.status) && <span className="px-1 text-xs text-bad">{sendProblem(m.error)}</span>}
                       </div>

@@ -1,4 +1,5 @@
 import "server-only";
+import type { AutoKind } from "@/lib/texting";
 import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
 import { UserError } from "@/server/safe";
@@ -217,7 +218,7 @@ export async function lineFor(user: { id: string }, line?: string | null): Promi
   return { userId: u.id, number: u.textNumber, name: u.name };
 }
 
-export async function sendTextAs(user: { id: string; name: string }, o: { personId: string | null; to: string; body: string; typed?: boolean; media?: string[]; line?: string | null }) {
+export async function sendTextAs(user: { id: string; name: string }, o: { personId: string | null; to: string; body: string; typed?: boolean; media?: string[]; line?: string | null; auto?: AutoKind }) {
   if (!(await textingEnabled())) throw new UserError("Texting is off. An Admin can turn it on in Admin → Integrations.");
   const from = await lineFor(user, o.line);
   const me = { textNumber: from.number };
@@ -249,7 +250,7 @@ export async function sendTextAs(user: { id: string; name: string }, o: { person
   const r = await sendSms({ from: me.textNumber!, to, body, media: photos });
   if (!r.ok) throw new UserError(r.error);
   const saved = textWithPhotos(body, photos);
-  await db.textMessage.create({ data: { ourNumber: me.textNumber!, theirNumber: theirs, personId: person?.id ?? null, direction: "out", body: saved, media: photos.map((url) => ({ url, type: "image" })), twilioSid: r.sid, status: r.status, sentById: user.id, readAt: new Date() } });
+  await db.textMessage.create({ data: { ourNumber: me.textNumber!, theirNumber: theirs, personId: person?.id ?? null, direction: "out", body: saved, media: photos.map((url) => ({ url, type: "image" })), twilioSid: r.sid, status: r.status, sentById: user.id, readAt: new Date(), auto: o.auto ?? null } });
   if (person) {
     await db.$transaction([
       db.timelineEntry.create({ data: { personId: person.id, kind: "text", outcome: "Sent", body: body && photos.length ? `${body}\n📷 Photo` : saved, authorId: user.id } }),
@@ -264,7 +265,7 @@ export async function sendTextAs(user: { id: string; name: string }, o: { person
 
 // ---------- Messages page ----------
 export type Thread = { number: string; personId: string | null; name: string; last: string; lastKind: string; lastDir: string; at: string; unread: number; group?: boolean; archived?: boolean };
-export type Bubble = { id: string; direction: string; kind: string; body: string; status: string; error: string | null; by: string | null; at: string; from?: string | null; reactions?: string[]; mine?: string[]; photos?: string[]; files?: { href: string; label: string }[] };
+export type Bubble = { id: string; direction: string; kind: string; body: string; status: string; error: string | null; by: string | null; auto?: string | null; at: string; from?: string | null; reactions?: string[]; mine?: string[]; photos?: string[]; files?: { href: string; label: string }[] };
 export type GroupInfo = { title: string; members: { name: string; personId: string | null; digits: string }[] };
 
 /** Group texts' names (the people in them, as contacts where we have them). */
@@ -304,7 +305,7 @@ export async function loadConversation(ourNumber: string, theirNumber: string, u
   // Reactions HQ sent are kept (for delivery status and the daily cap) but show as an icon on the message, not a bubble.
   // The newest 500, shown oldest first (a long thread used to show only its first 500 and miss the latest, owner 2026-11-22).
   const rows = (await db.textMessage.findMany({ where: { ourNumber, theirNumber, kind: { not: "reaction" } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 500, include: { sentBy: { select: { name: true } }, person: { select: { name: true } } } })).reverse();
-  return rows.map((m) => ({ id: m.id, direction: m.direction, kind: m.kind, body: m.body, status: m.status, error: m.error, by: m.sentBy?.name.split(" ")[0] ?? null, at: m.createdAt.toISOString(),
+  return rows.map((m) => ({ id: m.id, direction: m.direction, kind: m.kind, body: m.body, status: m.status, error: m.error, by: m.sentBy?.name.split(" ")[0] ?? null, auto: m.auto, at: m.createdAt.toISOString(),
     from: m.fromNumber ? m.person?.name ?? formatPhone(m.fromNumber) : null, reactions: ((Array.isArray(m.reactions) ? m.reactions : []) as ReactionMark[]).map((x) => x.emoji),
     mine: ((Array.isArray(m.reactions) ? m.reactions : []) as ReactionMark[]).filter((x) => userId && x.by === `hq:${userId}`).map((x) => x.emoji),
     ...(() => {

@@ -1,4 +1,5 @@
 import "server-only";
+import type { AutoKind } from "@/lib/texting";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
@@ -171,7 +172,7 @@ async function checkSend(user: { id: string }, body: string, photos = 0, line?: 
  * Reply in a group text from HQ: everyone in the group gets it from the user's number, through the group's Twilio
  * Conversation (made the first time HQ replies to a group that texted in).
  */
-export async function sendGroupText(user: { id: string; name: string }, o: { sid: string; body: string; media?: string[]; line?: string | null }) {
+export async function sendGroupText(user: { id: string; name: string }, o: { sid: string; body: string; media?: string[]; line?: string | null; auto?: AutoKind }) {
   if (!isGroupKey(o.sid)) throw new UserError("That isn't a group text.");
   const photos = o.media ?? [];
   if (photos.length > MAX_TEXT_PHOTOS) throw new UserError(`Up to ${MAX_TEXT_PHOTOS} photos in one text.`);
@@ -207,7 +208,7 @@ export async function sendGroupText(user: { id: string; name: string }, o: { sid
     }
     const r = await postGroupMessage(conv, author, part.body, mediaSid);
     if (!r.ok) throw new UserError(r.error);
-    await db.textMessage.create({ data: { ourNumber, theirNumber: o.sid, direction: "out", body: textWithPhotos(part.body, part.photo ? [part.photo] : []), media: part.photo ? [{ url: part.photo, type: "image" }] : [], twilioSid: r.sid, status: r.status, sentById: user.id, readAt: new Date() } });
+    await db.textMessage.create({ data: { ourNumber, theirNumber: o.sid, direction: "out", body: textWithPhotos(part.body, part.photo ? [part.photo] : []), media: part.photo ? [{ url: part.photo, type: "image" }] : [], twilioSid: r.sid, status: r.status, sentById: user.id, readAt: new Date(), auto: o.auto ?? null } });
   }
   const mine = await isOwnerNumber(ourNumber);
   for (const m of uniqueContacts(people)) if (m.person) {
@@ -222,7 +223,7 @@ export async function sendGroupText(user: { id: string; name: string }, o: { sid
 }
 
 /** + New message → group: up to 9 people (saved on contacts) and the user's number, then the first text. */
-export async function startGroupText(user: { id: string; name: string }, o: { numbers: string[]; body: string; media?: string[]; line?: string | null }) {
+export async function startGroupText(user: { id: string; name: string }, o: { numbers: string[]; body: string; media?: string[]; line?: string | null; auto?: AutoKind }) {
   const { ourNumber } = await checkSend(user, o.body, o.media?.length ?? 0, o.line);
   const digits = [...new Set(o.numbers.map(normalizePhone))];
   if (digits.length < 2) throw new UserError("Pick at least two people for a group text.");
@@ -237,17 +238,17 @@ export async function startGroupText(user: { id: string; name: string }, o: { nu
   const sid = await createGroup({ ourNumber, numbers: digits.map((d) => toE164(d)!), name: groupTitle([...new Set(people.map(nameOf))]), webhookUrl: conversationHook() })
     .catch((e: Error) => { throw new UserError(e.message); });
   await db.textThread.create({ data: { sid, conversationSid: sid, ourNumber, group: true, members: digits, sender: `hq:${ourNumber}` } });
-  await sendGroupText(user, { sid, body: o.body, media: o.media, line: o.line });
+  await sendGroupText(user, { sid, body: o.body, media: o.media, line: o.line, auto: o.auto });
   return { sid };
 }
 
 /** Send text with more than one number (group texting on): one group text, the same thread as before if these people already have one. */
-export async function textNumbersAsGroup(user: { id: string; name: string }, o: { numbers: string[]; body: string; media?: string[]; line?: string | null }) {
+export async function textNumbersAsGroup(user: { id: string; name: string }, o: { numbers: string[]; body: string; media?: string[]; line?: string | null; auto?: AutoKind }) {
   const me = { textNumber: (await lineFor(user, o.line)).number };
   const want = [...new Set(o.numbers.map(normalizePhone))].sort();
   const same = me?.textNumber ? await groupWith(me.textNumber, want) : null;
-  if (same) { await sendGroupText(user, { sid: same.sid, body: o.body, media: o.media, line: o.line }); return { sid: same.sid }; }
-  return startGroupText(user, { numbers: want, body: o.body, media: o.media, line: o.line });
+  if (same) { await sendGroupText(user, { sid: same.sid, body: o.body, media: o.media, line: o.line, auto: o.auto }); return { sid: same.sid }; }
+  return startGroupText(user, { numbers: want, body: o.body, media: o.media, line: o.line, auto: o.auto });
 }
 
 export const groupReady = async () => isConnected("texting") && (await groupTextingOn());

@@ -178,6 +178,9 @@ Principles:
   box has a magnifying glass. **Filters**: added filters are chips with × (and Clear all on All people); + Add filter
   opens a small pop-up with the same fields and conditions, a search box for long option lists, and options as pills
   to tap ("2 picked").
+- **Automatic marker** *(owner request 2026-12-22)*: a text HQ sent on its own shows a small chip after its time and
+  status: **⚡ Mass text**, **⚡ Automatic** (checklist step), **⚡ Scheduled** or **⚡ Event reminder**. Texts typed and
+  sent right away have none. Texts sent before this change aren't marked. (`TextMessage.auto`.)
 - **Messages on a phone** *(owner request 2026-11-02)*: like iPhone Messages: a folder menu (Inbox / Unread /
   Scheduled / Archived) and a compose button at the top, a big title, a rounded search, conversations with a blue dot
   for unread, two-line previews and ›. A conversation opens full screen with ‹ back, the person in the middle (tap for

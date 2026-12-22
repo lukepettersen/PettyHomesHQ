@@ -106,8 +106,8 @@ export async function sendDueAutoTasks(now = new Date()): Promise<number> {
       if (!(kind === "text" ? r.numbers : r.emails).length) throw new UserError(`Nobody to send it to: no ${kind === "text" ? "phone number" : "email"} on file for ${r.missing.join(", ") || "the people picked"}.`);
 
       if (kind === "text") {
-        if (r.numbers.length > 1 && (await groupReady())) await textNumbersAsGroup(sender, { numbers: r.numbers, body: body.text });
-        else for (const n of r.numbers) await sendTextAs(sender, { personId: person.phones.some((x) => x.normalized === n) ? person.id : null, to: n, body: body.text, typed: true });
+        if (r.numbers.length > 1 && (await groupReady())) await textNumbersAsGroup(sender, { numbers: r.numbers, body: body.text, auto: "checklist" });
+        else for (const n of r.numbers) await sendTextAs(sender, { personId: person.phones.some((x) => x.normalized === n) ? person.id : null, to: n, body: body.text, typed: true, auto: "checklist" });
       } else {
         const files = await loadAttachments(attachments); // the template's files (owner request 2026-12-17)
         const res = await sendGmail({ to: r.emails, subject: subject.text, body: body.text, signature: true, attachments: files, asUserId: sender.id });

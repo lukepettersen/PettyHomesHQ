@@ -86,3 +86,7 @@ export const MAX_TEXT = 1600;
 /** Numbers labelled Office, Fax, Main or Landline can't get texts (owner report 2026-11-14: a showing text went to an
  *  agent's office line too). Automatic, mass and assistant texts skip them. */
 export const canText = (label: string | null | undefined) => !/\b(office|fax|main|landline)\b/i.test(label ?? "");
+
+/** Texts HQ sent on its own get a small marker under them (owner request 2026-12-22). */
+export type AutoKind = "mass" | "checklist" | "scheduled" | "event";
+export const AUTO_LABEL: Record<string, string> = { mass: "Mass text", checklist: "Automatic", scheduled: "Scheduled", event: "Event reminder" };

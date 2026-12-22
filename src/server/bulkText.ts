@@ -24,9 +24,9 @@ export async function bulkTextPeople(personIds: string[]) {
 
 /** One contact: a plain text to their one number, or one group text to all of theirs (a couple). */
 async function sendOne(user: SessionUser, personId: string, numbers: string[], body: string, media: string[]) {
-  if (numbers.length > 1 && (await groupReady())) { await textNumbersAsGroup(user, { numbers, body, media }); return "group"; }
+  if (numbers.length > 1 && (await groupReady())) { await textNumbersAsGroup(user, { numbers, body, media, auto: "mass" }); return "group"; }
   // Group texts off in Admin → Integrations: the first number only, so a couple doesn't get it twice.
-  await sendTextAs(user, { personId, to: numbers[0], body, media });
+  await sendTextAs(user, { personId, to: numbers[0], body, media, auto: "mass" });
   return numbers.length > 1 ? "first" : "one";
 }
 
