@@ -1,3 +1,4 @@
+import { COMMISSION_TERMS_FOR_TEAM } from "@/server/permissions";
 import { pendingKeys } from "@/lib/pa";
 import { loadScheduledFor } from "@/server/scheduledTexts";
 import Link from "next/link";
@@ -94,7 +95,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     loadChecklists(id),
     loadTemplates(),
   ]);
-  const canSeeCommission = hasPermission(user.permissions, "seeCommissions");
+  // Commission % and BAC show on the deal and contract forms for the whole team (owner 2026-12-22); the dollar total is
+  // decided on the server (PaView.showTotal).
+  const canSeeCommission = COMMISSION_TERMS_FOR_TEAM;
   const fileStatuses = { buyer: statuses.buyer, listing: statuses.listing };
   if (!p) notFound();
   const postTemplates = await loadPostTemplates();
