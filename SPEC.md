@@ -931,6 +931,10 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
   grouped in Admin → Text & email templates. Money, dates and times are written out
   ("$389,000", "Friday, November 20", "10:00am"). Commission, BAC and commission amount
   ({commission}, {bac}, {commission_amount}) fill in for everyone except {commission_amount}, which fills only for the owner ("See commissions", owner 2026-12-22).
+  *Blank fields (owner 2026-12-22):* a line that is just a label and a field ("BAC being charged: {bac}") is left out
+  when there's nothing on file, instead of showing an empty label. The composer shows a yellow "⚠ Missing" box naming
+  what's blank, and Send asks once ("Send anyway?") before sending without it. Automatic checklist emails/texts still
+  don't send with anything blank; they tell you what to fill in.
 - **Change stage** step *(owner request 2026-10-21)*: sets the contact's stage (e.g. Past Client) when the template runs, like Add/remove tags (no task; noted on their timeline). The editor hides Assignee and Due on these steps and says so (owner 2026-10-29).
 - **Automatic tag changes on close** *(new)*: a step type "Add/remove tags" so closing adds
   Past Client, Email Newsletter, Mailers, Petty Homes Event List, Real Estate Health Check

@@ -47,7 +47,8 @@ export function EmailComposer({ personId, emails, templates, sendsFrom, onSent, 
     });
   };
   const send = () => {
-    // One click sends (owner request 2026-10-27); only mass emails ask twice.
+    // One click sends (owner request 2026-10-27); with blank merge fields it asks first (owner 2026-12-22).
+    if (missing.length && !confirm) { setConfirm(true); return; }
     setConfirm(false); setError("");
     start(async () => {
       const r = await sendEmail({ personId, to: all, subject, body, signature, attachments: files });
@@ -79,7 +80,7 @@ export function EmailComposer({ personId, emails, templates, sendsFrom, onSent, 
       </div>
       <AttachFiles files={files} onChange={setFiles} personId={personId} />
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={signature} onChange={(e) => setSignature(e.target.checked)} /> Add my Gmail signature</label>
-      {missing.length > 0 && <p className="text-sm text-[#9a6400]">Not filled in (nothing on file): {missing.join(", ")}. Check the message before sending.</p>}
+      {missing.length > 0 && <p role="alert" className="rounded-md bg-[#fdf3dc] px-3 py-2 text-sm font-semibold text-[#9a6400]">⚠ Missing (nothing on file): {missing.join(", ")}. Those lines were left out. Fill them in on the deal and pick the template again, or send without them.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs muted">Sends from {sendsFrom}{ownGmail ? " (your Gmail)" : ""}. A copy is in its Gmail Sent folder and here on the timeline.{!ownGmail && canConnect && <> <ConnectMyGmail /></>}</span>
         <span className="flex flex-wrap justify-end gap-2">
@@ -88,7 +89,7 @@ export function EmailComposer({ personId, emails, templates, sendsFrom, onSent, 
         <ScheduleEmail email={{ personId, to: all, subject, body, signature, attachments: files }} disabled={pending || !all.length || !subject.trim() || !body.trim()}
           onScheduled={(when) => { setNotice(`Scheduled for ${when}.`); setSubject(""); setBody(""); setTemplateId(""); setMissing([]); setExtras([]); setFiles([]); router.refresh(); }} />
         <button type="button" className="btn btn-primary" disabled={pending || !all.length || !subject.trim() || !body.trim()} onClick={send} onBlur={() => setConfirm(false)}>
-          {pending ? "Sending…" : "Send email"}
+          {pending ? "Sending…" : confirm ? "Send anyway?" : "Send email"}
         </button>
         </span>
       </div>

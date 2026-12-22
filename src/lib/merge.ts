@@ -147,12 +147,17 @@ export function formValues(sections: PaSection[], a: Record<string, string>): Re
 /** Fills {fields}; returns the text and any fields that had nothing to fill in. Unknown {words} are left as typed. */
 export function fill(text: string, values: Record<string, string>): { text: string; missing: string[] } {
   const missing = new Set<string>();
-  const out = text.replace(/\{([a-z0-9_]+)\}/g, (whole, key: string) => {
-    if (!(key in values)) return whole;
-    if (!values[key]) { missing.add(key); return ""; }
-    return values[key];
+  const lines = text.split("\n").flatMap((line) => {
+    let blank = false;
+    const out = line.replace(/\{([a-z0-9_]+)\}/g, (whole, key: string) => {
+      if (!(key in values)) return whole;
+      if (!values[key]) { missing.add(key); blank = true; return ""; }
+      return values[key];
+    });
+    // A "Label: {field}" line with nothing on file is left out instead of showing an empty label (owner 2026-12-22).
+    return blank && /^[^:]*:[\s*_]*$/.test(out.trim()) && out.trim() ? [] : [out];
   });
-  return { text: out, missing: [...missing] };
+  return { text: lines.join("\n"), missing: [...missing] };
 }
 
 /** Sample values for the template preview in Admin. */

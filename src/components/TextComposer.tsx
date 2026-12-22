@@ -41,6 +41,7 @@ export function TextComposer({ personId, phones, phoneLabels = {}, templates, fr
   const [body, setBody] = useState(initial);
   const [photos, setPhotos] = useState<string[]>([]);
   const [missing, setMissing] = useState<string[]>([]);
+  const [sureBlank, setSureBlank] = useState(false); // blank merge fields: Send asks once (owner 2026-12-22)
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, start] = useTransition();
@@ -68,7 +69,11 @@ export function TextComposer({ personId, phones, phoneLabels = {}, templates, fr
       setBody(r.data!.body); setMissing(r.data!.missing);
     });
   };
-  const send = () => start(async () => {
+  const send = () => {
+    if (missing.length && !sureBlank) { setSureBlank(true); return; }
+    setSureBlank(false); sendNow();
+  };
+  const sendNow = () => start(async () => {
     setError(""); setNotice("");
     if (!to) { setError("Pick at least one of their numbers."); return; }
     if (groupsOn && chosen.length + extras.length > 1) {
@@ -119,7 +124,7 @@ export function TextComposer({ personId, phones, phoneLabels = {}, templates, fr
       {/* Scheduled texts go from your own number, so Schedule is only offered there. */}
       {<ScheduleText line={sendLine ?? null} numbers={[...chosen, ...extras.map((x) => x.value)]} body={body} media={photos} personId={personId} taskId={taskId} disabled={pending || !to || !body.trim()}
         onScheduled={(when) => { setNotice(`Scheduled for ${when}.`); setBody(""); setPhotos([]); setTemplateId(""); setMissing([]); router.refresh(); }} />}
-      <button type="button" className="btn btn-primary" disabled={pending || (!body.trim() && !photos.length) || !to} onClick={send}>{pending ? "Sending…" : compact ? "Send" : "Send text"}</button>
+      <button type="button" className="btn btn-primary" disabled={pending || (!body.trim() && !photos.length) || !to} onClick={send} onBlur={() => setSureBlank(false)}>{pending ? "Sending…" : sureBlank ? "Send anyway?" : compact ? "Send" : "Send text"}</button>
     </span>
   );
   return (
@@ -137,7 +142,7 @@ export function TextComposer({ personId, phones, phoneLabels = {}, templates, fr
         {compact && buttons}
       </div>
       <TextPhotoPreviews photos={photos} onChange={setPhotos} />
-      {missing.length > 0 && <p className="text-sm text-[#9a6400]">Not filled in (nothing on file): {missing.join(", ")}. Check the text before sending.</p>}
+      {missing.length > 0 && <p role="alert" className="rounded-md bg-[#fdf3dc] px-3 py-2 text-sm font-semibold text-[#9a6400]">⚠ Missing (nothing on file): {missing.join(", ")}. Those lines were left out. Fill them in and pick the template again, or send without them.</p>}
       {/* Phone (owner request 2026-11-02): Messages keeps just the message box and one row of buttons; "/" still finds templates. */}
       <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? "max-md:hidden" : ""}`}>
         <span className="flex flex-wrap items-center gap-x-2 text-xs muted">

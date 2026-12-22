@@ -72,3 +72,15 @@ describe("hq_link (owner request 2026-11-02)", () => {
     expect(formMergeFields([]).find((f) => f.key === "hq_link")?.group).toBe("Team");
   });
 });
+
+describe("fill leaves out blank label lines", () => {
+  it("drops 'Label: {field}' lines with nothing on file and keeps the rest", () => {
+    const r = fill("Price: {price}\nTotal Commission: {commission}\nBAC being charged: {bac}\nHi {first_name}, thanks!", { price: "$392,000", commission: "", bac: "", first_name: "" });
+    expect(r.text).toBe("Price: $392,000\nHi , thanks!");
+    expect(r.missing).toEqual(["commission", "bac", "first_name"]);
+  });
+  it("keeps a label line when it has a value", () => {
+    expect(fill("Total Commission: {commission}", { commission: "2.5%" }).text).toBe("Total Commission: 2.5%");
+    expect(fill("**BAC:** {bac}\nok", { bac: "" }).text).toBe("ok");
+  });
+});

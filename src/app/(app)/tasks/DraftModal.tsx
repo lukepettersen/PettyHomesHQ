@@ -66,7 +66,8 @@ export function DraftModal({ taskId, onClose }: { taskId: string; onClose: () =>
     router.refresh(); onClose();
   });
   const send = () => {
-    // One click sends (owner request 2026-10-27); only mass emails ask twice.
+    // One click sends (owner request 2026-10-27); with blank merge fields it asks first (owner 2026-12-22).
+    if (d?.missing.length && !confirm) { setConfirm(true); return; }
     setConfirm(false); setError("");
     start(async () => {
       const r = await sendEmail({ personId: d!.personId!, taskId, to: toAll, subject, body, signature, attachments: files });
@@ -129,7 +130,7 @@ export function DraftModal({ taskId, onClose }: { taskId: string; onClose: () =>
           ) : <div className="label">Message<textarea ref={box} aria-label="Message" className={`input ${big ? "min-h-[60vh]" : "min-h-56"} font-normal`} value={body} onChange={(e) => { setBody(e.target.value); slash.track(); }} {...slashProps} />{slash.menu}</div>}
           {canSend && <AttachFiles files={files} onChange={setFiles} personId={d.personId} />}
           {canSend && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={signature} onChange={(e) => setSignature(e.target.checked)} /> Add my Gmail signature</label>}
-          {d.missing.length > 0 && <p className="text-sm text-[#9a6400]">Not filled in (nothing on file): {d.missing.join(", ")}. Check the message before sending.</p>}
+          {d.missing.length > 0 && <p role="alert" className="rounded-md bg-[#fdf3dc] px-3 py-2 text-sm font-semibold text-[#9a6400]">⚠ Missing (nothing on file): {d.missing.join(", ")}. Those lines were left out. Fill them in on the deal and pick the template again, or send without them.</p>}
           <p className="text-xs muted">{d.kind === "email" ? (canSend ? `Send email sends it from ${d.sendsFrom}, puts it on the timeline and checks off this task.` : "Gmail isn't connected, so HQ can't send it. Open it in your email app, or copy it. An Admin can connect Gmail in Admin → Integrations.") : canText ? "Send text sends it from your business number, puts it on the timeline and checks off this task." : `${d.textBlocked ? `${d.textBlocked} ` : ""}Copy it and send it from your phone, then check off the task.`}</p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" className="btn" onClick={onClose}>Close</button>
@@ -137,7 +138,7 @@ export function DraftModal({ taskId, onClose }: { taskId: string; onClose: () =>
             {d.kind === "email" && <EmailPreview body={body} subject={subject} to={toAll} signature={canSend && signature} from={d.sendsFrom ?? ""} />}
             {d.kind === "email" && <a className={`btn ${canSend ? "" : "btn-primary"} ${body ? "" : "pointer-events-none opacity-50"}`} href={mailto}>Open in email</a>}
             {canSend && <button type="button" className="btn btn-primary" disabled={pending || !toAll.length || !subject.trim() || !body.trim()} onClick={send} onBlur={() => setConfirm(false)}>
-              {pending ? "Sending…" : "Send email"}</button>}
+              {pending ? "Sending…" : confirm ? "Send anyway?" : "Send email"}</button>}
             {canText && <button type="button" className="btn btn-primary" disabled={pending || !body.trim() || !phones.length} onClick={text}>{pending ? "Sending…" : "Send text"}</button>}
             {/* Schedule it for later instead; the step is checked off when it goes out (owner request 2026-10-28). */}
             {canSend && d.personId && <ScheduleEmail email={{ personId: d.personId, taskId, to: toAll, subject, body, signature, attachments: files }} disabled={pending || !toAll.length || !subject.trim() || !body.trim()} onScheduled={() => { router.refresh(); onClose(); }} />}
