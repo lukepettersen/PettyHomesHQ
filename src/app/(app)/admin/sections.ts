@@ -19,7 +19,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     { label: "Checklists", href: "/admin/templates", desc: "Task templates that fill in each deal, with automatic texts and emails", need: "templates" },
     { label: "Calendar invites", href: "/admin/calendar", desc: "Which contract dates go on the calendar, and who's invited" },
     { label: "Paperwork steps", href: "/admin/paperwork", desc: "Step-by-step instructions for each Request paperwork form, and your own forms", need: "templates" },
-    { label: "Offer alerts", href: "/admin/offer-alerts", desc: "Who's emailed \"New Offer Submitted – client\" when an offer goes in" },
+    { label: "Offer alerts", href: "/admin/offer-alerts", desc: "Who gets the bell, pop-up, phone and email alerts when an offer goes in" },
     { label: "Weekly emails", href: "/admin/weekly-emails", desc: "Contingency deadlines, closings and listings reports, emailed every week", also: ["/admin/deadline-email"] },
   ] },
   // Features (owner request 2026-11-23): everything HQ does by itself, in one place.

@@ -25,10 +25,10 @@ export function OfferAlertsClient({ team, picked, extra }: { team: Member[]; pic
   });
   return (
     <section className="card max-w-xl space-y-5 p-5">
-      {picked === null && <p className="rounded-md bg-sunken px-3 py-2 text-sm">Not set up yet: right now each offer emails everyone except whoever submitted it. Save to use the choices below.</p>}
+      {picked === null && <p className="rounded-md bg-sunken px-3 py-2 text-sm">Not set up yet: right now each offer alerts everyone except whoever submitted it. Save to use the choices below.</p>}
       <fieldset>
         <legend className="font-bold">Team</legend>
-        <p className="mb-2 text-sm muted">Ticked people get the email, even when they&apos;re the one who submitted it.</p>
+        <p className="mb-2 text-sm muted">Ticked people get every alert, even when they&apos;re the one who submitted it.</p>
         {team.map((t) => (
           <label key={t.id} className="flex items-center gap-2 py-1">
             <input type="checkbox" checked={ids.includes(t.id)} onChange={() => toggle(t.id)} />

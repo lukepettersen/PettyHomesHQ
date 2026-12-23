@@ -17,6 +17,11 @@ export function cleanOfferAlerts(v: unknown): OfferAlerts {
   };
 }
 
+/** Teammates who get the in-app alerts (bell, pop-up, phone notification): the same people as the email. */
+export function offerAlertUserIds(a: OfferAlerts, team: { id: string }[], submitterId: string): string[] {
+  return (a.saved ? team.filter((t) => a.userIds.includes(t.id)) : team.filter((t) => t.id !== submitterId)).map((t) => t.id);
+}
+
 /** Who gets the email: teammates by id (with their email) and any extra addresses, without repeats. */
 export function offerAlertTo(a: OfferAlerts, team: { id: string; email: string }[], submitterId: string): string[] {
   const people = a.saved ? team.filter((t) => a.userIds.includes(t.id)) : team.filter((t) => t.id !== submitterId);

@@ -9,7 +9,7 @@ import { extractOffer } from "@/server/offer";
 import { applyTemplate, factsOf, loadTemplates, moveFile, runTrigger } from "@/server/automation";
 import { findMentions } from "@/lib/mentions";
 import { emailConnection, sendGmail } from "@/server/google";
-import { cleanOfferAlerts, OFFER_ALERTS_KEY, offerAlertSubject, offerAlertTo } from "@/lib/offerAlerts";
+import { cleanOfferAlerts, OFFER_ALERTS_KEY, offerAlertSubject, offerAlertTo, offerAlertUserIds } from "@/lib/offerAlerts";
 import { isoFromDate, todayCentral } from "@/lib/normalize";
 import { normalizeOffer, offerSummary, writtenStatementIncomplete } from "@/lib/offer";
 
@@ -75,11 +75,15 @@ export async function submitOffer(input: z.input<typeof submitSchema>) {
     const offerTemplates = (await loadTemplates()).filter((t) => t.trigger === "offer");
     const fileId = file.id;
 
+    // Admin → Offer alerts (owner 2026-12-23): the ticked teammates get the bell, pop-up and phone alert, and the email.
+    const alertSetting = cleanOfferAlerts((await db.appSetting.findUnique({ where: { key: OFFER_ALERTS_KEY } }))?.value);
+    const alertTeam = await db.user.findMany({ where: { status: { not: "DISABLED" } }, select: { id: true, email: true } });
+    const alertIds = offerAlertUserIds(alertSetting, alertTeam, user.id);
     const { offerId, tasks } = await db.$transaction(async (tx) => {
       const o = await tx.offer.create({ data: { fileId, personId: person.id, data: offer, summary, createdById: user.id } });
       await tx.timelineEntry.create({ data: { personId: person.id, kind: "note", body, authorId: user.id } });
-      for (const m of mentioned) {
-        await tx.notification.create({ data: { toId: m.id, fromId: user.id, personId: person.id, alert: true, text: `${user.name.split(" ")[0]} submitted an offer for ${person.name}: ${offer.propertyAddress} · $${offer.purchasePrice!.toLocaleString("en-US")}` } });
+      for (const toId of alertIds) {
+        await tx.notification.create({ data: { toId, fromId: user.id, personId: person.id, alert: true, text: `${user.name.split(" ")[0]} submitted an offer for ${person.name}: ${offer.propertyAddress} · $${offer.purchasePrice!.toLocaleString("en-US")}` } });
       }
       // Every offer gets its own set of offer tasks (unlike status templates, which run once per deal).
       let n = 0;
@@ -97,8 +101,7 @@ export async function submitOffer(input: z.input<typeof submitSchema>) {
     // Email the offer note to the people picked in Admin → Offer alerts (owner 2026-12-23), from the connected Gmail,
     // subject "New Offer Submitted – <client>" so an inbox bot can start on it. A failed email never undoes the offer.
     const emailed: string[] = [];
-    const recipients = offerAlertTo(cleanOfferAlerts((await db.appSetting.findUnique({ where: { key: OFFER_ALERTS_KEY } }))?.value),
-      await db.user.findMany({ where: { status: { not: "DISABLED" } }, select: { id: true, email: true } }), user.id);
+    const recipients = offerAlertTo(alertSetting, alertTeam, user.id);
     if (recipients.length && (await emailConnection())) {
       const link = `${(process.env.NEXTAUTH_URL ?? "").replace(/\/$/, "")}/people/${person.id}`;
       for (const to of recipients) {
