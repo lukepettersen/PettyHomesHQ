@@ -724,6 +724,9 @@ Buyer file, Listing file. The list lives in `src/lib/fieldMap.ts`; Deal question
   that **pops up with a chime** over any HQ page (Open contact / Dismiss; once per device; stays in
   the bell until read) and an **email with the offer note** from the connected Gmail (skipped if
   Gmail isn't connected; a failed email never undoes the offer).
+  *Offer alerts (owner 2026-12-23):* Admin → Deals → **Offer alerts** picks who gets that email: team checkboxes
+  (a ticked person gets it even when they submitted it) and other addresses (e.g. an assistant bot's inbox). Subject
+  "New Offer Submitted – <client>". Until it's saved, everyone except the submitter gets it (as before).
 - The buyer deal lists **Offers submitted** (view the note). **+ Add purchase agreement** starts
   filled in from the latest offer (address, price, earnest money, seller contributions, close date,
   financing, material defect, written statement).

@@ -9,6 +9,7 @@ import { extractOffer } from "@/server/offer";
 import { applyTemplate, factsOf, loadTemplates, moveFile, runTrigger } from "@/server/automation";
 import { findMentions } from "@/lib/mentions";
 import { emailConnection, sendGmail } from "@/server/google";
+import { cleanOfferAlerts, OFFER_ALERTS_KEY, offerAlertSubject, offerAlertTo } from "@/lib/offerAlerts";
 import { isoFromDate, todayCentral } from "@/lib/normalize";
 import { normalizeOffer, offerSummary, writtenStatementIncomplete } from "@/lib/offer";
 
@@ -93,15 +94,16 @@ export async function submitOffer(input: z.input<typeof submitSchema>) {
       moved = offerStatus.name;
     }
 
-    // Email the offer note to whoever was notified, from the connected Gmail, so it reaches their phone.
-    // A failed email never undoes the offer; the bell and timeline already have it.
+    // Email the offer note to the people picked in Admin → Offer alerts (owner 2026-12-23), from the connected Gmail,
+    // subject "New Offer Submitted – <client>" so an inbox bot can start on it. A failed email never undoes the offer.
     const emailed: string[] = [];
-    if (mentioned.length && (await emailConnection())) {
+    const recipients = offerAlertTo(cleanOfferAlerts((await db.appSetting.findUnique({ where: { key: OFFER_ALERTS_KEY } }))?.value),
+      await db.user.findMany({ where: { status: { not: "DISABLED" } }, select: { id: true, email: true } }), user.id);
+    if (recipients.length && (await emailConnection())) {
       const link = `${(process.env.NEXTAUTH_URL ?? "").replace(/\/$/, "")}/people/${person.id}`;
-      const users = await db.user.findMany({ where: { id: { in: mentioned.map((m) => m.id) } }, select: { name: true, email: true } });
-      for (const u of users) {
-        const r = await sendGmail({ to: [u.email], subject: `Offer submitted: ${person.name} · ${offer.propertyAddress}`, body: `${user.name.split(" ")[0]} submitted an offer for ${person.name}.\n\nOpen in HQ: ${link}\n\n${summary}`, signature: false });
-        if (r.ok) emailed.push(u.name.split(" ")[0]);
+      for (const to of recipients) {
+        const r = await sendGmail({ to: [to], subject: offerAlertSubject(person.name), body: `${user.name.split(" ")[0]} submitted an offer for ${person.name} on ${offer.propertyAddress}.\n\nOpen in HQ: ${link}\n\n${summary}`, signature: false });
+        if (r.ok) emailed.push(to);
       }
     }
     await logActivity(user.id, "create", "offer", offerId, `Submitted an offer for ${person.name}: ${offer.propertyAddress}${tasks ? ` (${tasks} tasks)` : ""}`);
