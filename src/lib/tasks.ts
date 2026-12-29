@@ -15,7 +15,15 @@ export const PRIORITIES = ["None", "Low", "Medium", "High"];
 /** Types offered in the Create task pop-up (SPEC.md §6.3). */
 export const TASK_KINDS: [string, string][] = [["followup", "Follow up"], ["call", "Call"], ["text", "Text"], ["email", "Email"], ["showing", "Showing"], ["closing", "Closing"], ["other", "Other"]];
 
-export type BuiltinList = "clients" | "touch" | "dates" | "recurring" | "misc";
+export type BuiltinList = "clients" | "touch" | "leads" | "dates" | "recurring" | "misc";
+
+/** Leads column (owner request 2026-12-29): due-for-a-touch people whose stage is picked here (FSBO, Canceled…) show
+ *  under Leads instead of Due for a touch. AppSetting `touch.leadStages`; never saved = stages that look like leads. */
+export const LEAD_STAGES_KEY = "touch.leadStages";
+export function leadStages(saved: unknown, stages: string[]): string[] {
+  if (Array.isArray(saved)) return saved.filter((s): s is string => typeof s === "string" && stages.includes(s));
+  return stages.filter((s) => /fsbo|cancel|expire|withdraw/i.test(s));
+}
 
 /** Every task lands in exactly one list: Important dates → Recurring → its own list → Clients → Misc. */
 export function categoryOf(t: { sourceKey?: string | null; repeat?: string | null; listId?: string | null; personId?: string | null }): string {

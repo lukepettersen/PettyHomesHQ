@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { birthdayName, checklistOrder, categoryOf, dueLabel, formatTime, importantDateTasks, nextDue, parseQuickAdd, parseTime, stripPersonWord, pickPerson, titleCase, isCardTask } from "./tasks";
-import { canUnlink } from "./tasks";
+import { canUnlink, leadStages } from "./tasks";
 
 const TODAY = "2026-10-13"; // a Tuesday
 
@@ -177,5 +177,14 @@ describe("canUnlink", () => {
     expect(canUnlink({ ...t, sourceKey: "date:x:y:2026" })).toBe(false);
     expect(canUnlink({ ...t, id: "date:x:y:2026" })).toBe(false);
     expect(canUnlink({ ...t, personId: null })).toBe(false);
+  });
+});
+
+describe("leadStages", () => {
+  it("never saved: stages that look like leads", () => {
+    expect(leadStages(undefined, ["Lead", "FSBO", "Canceled", "Expired", "Past Client"])).toEqual(["FSBO", "Canceled", "Expired"]);
+  });
+  it("saved: only stages that still exist", () => {
+    expect(leadStages(["FSBO", "Gone"], ["FSBO", "Lead"])).toEqual(["FSBO"]);
   });
 });

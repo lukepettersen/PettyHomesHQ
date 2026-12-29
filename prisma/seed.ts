@@ -28,7 +28,7 @@ const REMINDERS = [
   { dateKind: "homeiversary", title: "Send Homeiversary Card", days: 7, direction: "before", assignee: "Alyssa", kind: "task", appliesTo: "Past Client" },
 ];
 // Built-in task lists (SPEC.md §9). Rows exist so they can be ordered with user lists and hidden from Today.
-const BUILTIN_LISTS: [string, string][] = [["clients", "Clients"], ["touch", "Due for a touch"], ["dates", "Important dates"], ["recurring", "Recurring"], ["misc", "Misc"]];
+const BUILTIN_LISTS: [string, string][] = [["clients", "Clients"], ["touch", "Due for a touch"], ["leads", "Leads"], ["dates", "Important dates"], ["recurring", "Recurring"], ["misc", "Misc"]];
 const STATUSES: [string, string[]][] = [
   ["buyer", ["Consult scheduled", "Consult complete", "Rep signed", "Showing homes", "Submitting offers"]],
   ["listing", ["Consult scheduled", "Consult complete", "Listing signed / Prep", "Coming soon", "Active"]],
@@ -64,7 +64,9 @@ async function main() {
   }
   for (const [i, [builtin, name]] of BUILTIN_LISTS.entries()) {
     const exists = await db.taskList.findUnique({ where: { builtin } });
-    if (!exists) await db.taskList.create({ data: { builtin, name: (await db.taskList.findUnique({ where: { name } })) ? `${name} (built in)` : name, position: i } });
+    // Leads (added 2026-12-29) goes right after Due for a touch.
+    const position = builtin === "leads" ? (await db.taskList.findUnique({ where: { builtin: "touch" } }))?.position ?? i : i;
+    if (!exists) await db.taskList.create({ data: { builtin, name: (await db.taskList.findUnique({ where: { name } })) ? `${name} (built in)` : name, position } });
   }
   if ((await db.pipelineStatus.count()) === 0) {
     for (const [kind, names] of STATUSES) await db.pipelineStatus.createMany({ data: names.map((name, position) => ({ kind, name, position })) });

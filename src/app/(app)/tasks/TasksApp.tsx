@@ -1,5 +1,6 @@
 "use client";
 
+import { LeadStages } from "./LeadStages";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -13,13 +14,14 @@ import { RepeatPicker } from "./RepeatPicker";
 import { PersonLink, TaskLine, Toast } from "./parts";
 import { saveTrail } from "@/components/TaskTrail";
 
-type Props = { returnAddress: string; today: string; team: TeamMember[]; lists: ListRow[]; tasks: TaskRow[]; doneToday: DoneRow[]; touches: TouchRow[]; waiting: number; spreadable: number; weekend: boolean; meId: string; initialView: string; initialWho: string; initialTask: string | null };
+type Props = { returnAddress: string; today: string; team: TeamMember[]; lists: ListRow[]; tasks: TaskRow[]; doneToday: DoneRow[]; touches: TouchRow[]; stages: string[]; leadStages: string[]; waiting: number; spreadable: number; weekend: boolean; meId: string; initialView: string; initialWho: string; initialTask: string | null };
 type Done = { row: TaskRow; realId: string; nextId: string | null };
 
 const keyOf = (l: ListRow) => l.builtin ?? `list:${l.id}`;
 const SUBTITLE: Record<string, string> = {
   clients: "Grouped by client · click a name to open their page",
   touch: "People past their follow-up frequency, Monday to Friday · Spread out shows only a few a weekday",
+  leads: "Due-for-a-touch people in the stages picked below (FSBO, Canceled…), Monday to Friday",
   recurring: "Each one shows up in Today when it's due, then schedules the next",
   dates: "Birthday and homeiversary cards and texts for the next 60 days · rules in Admin → Date reminders",
   misc: "Tasks that aren't linked to a client",
@@ -86,13 +88,18 @@ export function TasksApp(p: Props) {
   const ownerId = p.team.find((m) => m.isOwner)?.id;
   const viewingId = who === "me" ? p.meId : who;
   const touchVisible = who === "everyone" || viewingId === ownerId;
-  const touches = !touchVisible ? [] : p.touches.filter((t) => !touched.includes(t.personId));
+  const allTouches = !touchVisible ? [] : p.touches.filter((t) => !touched.includes(t.personId));
+  // Leads (owner request 2026-12-29): due-for-a-touch people in the picked stages get their own column.
+  const leadsOn = p.lists.some((l) => l.builtin === "leads");
+  const peopleView = (v: string) => v === "touch" || v === "leads";
+  const peopleIn = (v: string) => allTouches.filter((t) => (v === "leads" ? leadsOn && t.lead : !(leadsOn && t.lead)));
+  const touches = peopleIn(view === "leads" ? "leads" : "touch");
   const onToday = (k: string) => listByKey.get(k)?.showOnToday !== false;
   const whoOk = (t: TaskRow) => who === "everyone" || t.assigneeId === (who === "me" ? p.meId : who);
   const inView = (t: TaskRow, v: string) => (v === "today" ? !!t.due && diffDays(t.due, p.today) <= 0 && onToday(t.cat) : v === "upcoming" ? !!t.due && diffDays(t.due, p.today) > 0 : t.cat === v);
   const visible = (v: string) => rows.filter(whoOk).filter((t) => inView(t, v)).sort(sortTasks);
-  const openCount = (v: string) => (v === "touch" ? touches.length : visible(v).filter((t) => !t.done).length + (v === "today" && onToday("touch") ? touches.length : 0));
-  const lateCount = (v: string) => (v === "touch" ? 0 : visible(v).filter((t) => !t.done && t.due && diffDays(t.due, p.today) < 0).length);
+  const openCount = (v: string) => (peopleView(v) ? peopleIn(v).length : visible(v).filter((t) => !t.done).length + (v === "today" ? (onToday("touch") ? peopleIn("touch").length : 0) + (onToday("leads") ? peopleIn("leads").length : 0) : 0));
+  const lateCount = (v: string) => (peopleView(v) ? 0 : visible(v).filter((t) => !t.done && t.due && diffDays(t.due, p.today) < 0).length);
   const title = (v: string) => (v === "today" ? "Today" : v === "upcoming" ? "Upcoming" : listByKey.get(v)?.name ?? "Tasks");
   // Quick add while looking at a teammate's tasks makes the task theirs (an @name in the text still wins).
   const viewing = who !== "everyone" && who !== "me" && who !== p.meId ? p.team.find((m) => m.id === who) ?? null : null;
@@ -100,12 +107,12 @@ export function TasksApp(p: Props) {
   useEffect(() => {
     const ids: string[] = [];
     const add = (pid: string | null | undefined) => { if (pid && !ids.includes(pid)) ids.push(pid); };
-    if (view === "touch") touches.forEach((t) => add(t.personId));
+    if (peopleView(view)) touches.forEach((t) => add(t.personId));
     else if (view === "today") {
       const due = visible("today");
       for (const l of p.lists.filter((x) => x.showOnToday)) {
         const k = keyOf(l);
-        if (k === "touch") touches.forEach((t) => add(t.personId)); else due.filter((t) => t.cat === k).forEach((t) => add(t.personId));
+        if (peopleView(k)) peopleIn(k).forEach((t) => add(t.personId)); else due.filter((t) => t.cat === k).forEach((t) => add(t.personId));
       }
     } else visible(view).forEach((t) => add(t.personId));
     saveTrail({ list: title(view), ids });
@@ -207,7 +214,7 @@ export function TasksApp(p: Props) {
 
   function body() {
     if (view === "today") {
-      const cols = p.lists.filter((l) => l.showOnToday && (touchVisible || keyOf(l) !== "touch"));
+      const cols = p.lists.filter((l) => l.showOnToday && (touchVisible || !peopleView(keyOf(l))));
       const due = visible("today");
       return (
         // Every Today column on one row on a laptop or bigger (up to 6); phones and tablets wrap.
@@ -215,12 +222,12 @@ export function TasksApp(p: Props) {
           {cols.map((l) => {
             const k = keyOf(l);
             const head = <button type="button" className="text-left uppercase hover:underline" onClick={() => go(k)}>{l.name} ›</button>;
-            if (k === "touch") return (
+            if (peopleView(k)) { const ppl = peopleIn(k); return (
               <section key={k} className="flex flex-col">
-                <h3 className="mb-1.5 flex gap-2 text-xs font-semibold tracking-wider muted">{head}<span className="font-medium">{touches.length || ""}</span></h3>
-                {box(touches.length ? touches.map(touchLine) : <div className="px-3 py-3 text-sm muted">{p.weekend ? "Back on Monday" : "No one due"}</div>)}
+                <h3 className="mb-1.5 flex gap-2 text-xs font-semibold tracking-wider muted">{head}<span className="font-medium">{ppl.length || ""}</span></h3>
+                {box(ppl.length ? ppl.map(touchLine) : <div className="px-3 py-3 text-sm muted">{p.weekend ? "Back on Monday" : "No one due"}</div>)}
               </section>
-            );
+            ); }
             const items = due.filter((t) => t.cat === k);
             const late = items.some((t) => !t.done && t.due! < p.today);
             return (
@@ -234,7 +241,8 @@ export function TasksApp(p: Props) {
         </div>
       );
     }
-    if (view === "touch" && !touchVisible) return empty(`Due for a touch is ${p.team.find((m) => m.isOwner)?.name.split(" ")[0] ?? "the owner"}'s list. Switch to Everyone to see it.`);
+    if (peopleView(view) && !touchVisible) return empty(`${title(view)} is ${p.team.find((m) => m.isOwner)?.name.split(" ")[0] ?? "the owner"}'s list. Switch to Everyone to see it.`);
+    if (view === "leads") return <>{<LeadStages stages={p.stages} picked={p.leadStages} onSaved={(m) => { setToast(m); refresh(); }} />}{touches.length ? box(touches.map(touchLine)) : empty(p.weekend ? "It's the weekend. Leads show Monday to Friday." : p.leadStages.length ? "No leads due for a touch right now." : "Pick the stages for this column above.")}</>;
     if (view === "touch") return touches.length ? box(touches.map(touchLine)) : p.weekend ? empty("It's the weekend. Due for a touch shows Monday to Friday.") : empty("Everyone is up to date. Set a follow-up frequency on a person and they'll show up here when they're due.");
     const list = visible(view);
     if (!list.length) return empty(EMPTY[view] ?? "No tasks in this list yet. Type one above, or use #listname in quick add.");
@@ -345,7 +353,7 @@ export function TasksApp(p: Props) {
               </span>
             )}
           </div>
-          {view !== "touch" && (
+          {!peopleView(view) && (
             <span className="flex flex-wrap items-center gap-2">
               {view === "today" && <button type="button" className="btn max-lg:hidden" onClick={() => { if (guard()) { setArranging(true); setSelId(null); } }}>Edit columns</button>}
               <label className="flex items-center gap-1.5 text-sm font-semibold">
@@ -387,7 +395,7 @@ export function TasksApp(p: Props) {
           )}
         </div>
 
-        {view !== "touch" && (
+        {!peopleView(view) && (
           <div className="rounded-xl border border-misty bg-white py-1 pr-1.5 pl-3 focus-within:border-accent">
             <form onSubmit={submitQuick} autoComplete="off" className="flex items-center gap-2">
               <input aria-label="Quick add task" className="min-w-0 flex-1 bg-transparent py-2 outline-none" placeholder={PLACEHOLDER[view] ?? 'Add a task, e.g. "call lender re Ortiz Fri 9am" or "rent check every month"'}
@@ -424,7 +432,7 @@ export function TasksApp(p: Props) {
         {arranging && <ArrangeLists lists={p.lists} notify={setToast} onClose={(saved) => { setArranging(false); if (saved) refresh(); }} />}
         {body()}
         {view === "today" && <DoneToday rows={p.doneToday.filter((d) => (who === "everyone" || d.doneById === viewingId || d.assigneeId === viewingId) && !Object.values(justDone).some((x) => x.realId === d.id))} team={p.team} onChanged={refresh} notify={setToast} />}
-        {view === "today" && rows.length === 0 && touches.length === 0 && empty("No tasks yet. Type one in the box above, or add one from a person's page.")}
+        {view === "today" && rows.length === 0 && allTouches.length === 0 && empty("No tasks yet. Type one in the box above, or add one from a person's page.")}
         <p className="text-xs muted">Quick add understands <code>today</code>, <code>tomorrow</code>, a weekday, <code>next week</code>, <code>9am</code>, <code>every month</code>, <code>#list</code>, <code>@alyssa</code> and <code>re Name</code>. See <Link className="link" href="/people">People</Link> to add tasks for a person.</p>
       </main>
 

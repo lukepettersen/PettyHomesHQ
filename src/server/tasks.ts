@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/server/db";
 import { Prisma } from "@/generated/prisma/client";
 import { isDueForTouch } from "@/lib/filters";
+import { LEAD_STAGES_KEY, leadStages } from "@/lib/tasks";
 import { initials, isoFromDate, todayCentral } from "@/lib/normalize";
 import { centralDayStart } from "@/lib/texting";
 import { birthdayName, categoryOf, importantDateTasks, isCardTask, isWeekend, parseSubtasks, type Subtask } from "@/lib/tasks";
@@ -39,7 +40,7 @@ export type TaskRow = {
 };
 
 export type ListRow = { id: string; name: string; builtin: string | null; showOnToday: boolean };
-export type TouchRow = { personId: string; name: string; followUpDays: number; lastContact: string | null; assigneeId: string | null };
+export type TouchRow = { personId: string; name: string; followUpDays: number; lastContact: string | null; assigneeId: string | null; lead: boolean; stage: string | null };
 export type TeamMember = { id: string; name: string; initials: string; isOwner: boolean };
 
 const taskInclude = { person: { select: { name: true } }, file: { select: { kind: true } }, pa: { select: { side: true } } } as const;
@@ -138,22 +139,25 @@ export async function loadTaskBoard() {
     db.taskList.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }] }),
     db.task.findMany({ where: { completedAt: null, deletedAt: null, id: { notIn: await scheduledStepIds() }, OR: [{ personId: null }, { person: { deletedAt: null } }], ...LIVE_STEPS }, include: taskInclude, orderBy: [{ dueDate: "asc" }, { priority: "desc" }, { dueTime: "asc" }, { title: "asc" }, { id: "asc" }] }),
     loadDateTasks(team, today),
-    db.person.findMany({ where: { deletedAt: null, followUpDays: { gt: 0 } }, select: { id: true, name: true, followUpDays: true, lastTextAt: true, touchAfter: true, assignedToId: true } }),
+    db.person.findMany({ where: { deletedAt: null, followUpDays: { gt: 0 } }, select: { id: true, name: true, followUpDays: true, lastTextAt: true, touchAfter: true, assignedToId: true, stage: { select: { name: true } } } }),
     // Done today (owner request 2026-10-28): tasks someone checked off since midnight Central, newest first.
     db.task.findMany({ where: { completedAt: { gte: centralDayStart() }, completedById: { not: null }, deletedAt: null }, include: taskInclude, orderBy: { completedAt: "desc" }, take: 200 }),
   ]);
   // Due for a touch shows Monday to Friday only (owner 2026-10-24); weekends start empty.
   const weekend = isWeekend(todayCentral());
+  const [stageRows, leadSetting] = await Promise.all([db.stage.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }], select: { name: true } }), db.appSetting.findUnique({ where: { key: LEAD_STAGES_KEY } })]);
+  const stages = stageRows.map((s) => s.name);
+  const leadStageNames = leadStages(leadSetting?.value, stages);
   const touches: TouchRow[] = people
     .filter((p) => !weekend && isDueForTouch(p))
-    .map((p) => ({ personId: p.id, name: p.name, followUpDays: p.followUpDays!, lastContact: p.lastTextAt ? p.lastTextAt.toISOString() : null, assigneeId: p.assignedToId }))
+    .map((p) => ({ personId: p.id, name: p.name, followUpDays: p.followUpDays!, lastContact: p.lastTextAt ? p.lastTextAt.toISOString() : null, assigneeId: p.assignedToId, stage: p.stage?.name ?? null, lead: !!p.stage && leadStageNames.includes(p.stage.name) }))
     .sort((a, b) => (a.lastContact ?? "").localeCompare(b.lastContact ?? ""));
   // People held back by Spread out who would otherwise be due now ("Show all now" puts them back).
   const waiting = people.filter((p) => p.touchAfter && !isDueForTouch(p) && isDueForTouch({ ...p, touchAfter: null })).length;
   // Everyone Spread out would (re)spread: due now or held back by an earlier spread, any day of the week.
   const spreadable = people.filter((p) => isDueForTouch({ ...p, touchAfter: null })).length;
   return {
-    today, team, touches, waiting, spreadable, weekend,
+    today, team, touches, waiting, spreadable, weekend, stages, leadStages: leadStageNames,
     lists: lists.map((l): ListRow => ({ id: l.id, name: l.name, builtin: l.builtin, showOnToday: l.showOnToday })),
     tasks: await withMailTo([...tasks.map(toRow), ...dateTasks]),
     doneToday: done.map((t): DoneRow => ({ ...toRow(t), doneById: t.completedById, doneAt: t.completedAt!.toISOString() })),

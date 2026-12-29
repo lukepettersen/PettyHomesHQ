@@ -994,6 +994,10 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
   - User lists: create, rename, delete (tasks are kept).
   - **Edit columns / Edit:** reorder every list, untick "On Today" to hide one from Today,
     rename/add/delete user lists. Save / Cancel.
+- **Leads** *(owner request 2026-12-29)*: a built-in Today column next to Due for a touch. Due-for-a-touch people
+  whose stage is picked for it (Tasks → Leads → Change; at first, stages named like FSBO, Canceled, Expired, Withdrawn)
+  show under Leads instead, so clients, leads and sphere touches are separate. Same Log text button and Monday–Friday
+  rule; the owner's list like Due for a touch. AppSetting `touch.leadStages`.
 - Tasks sort themselves: linked to a client → Clients; repeating → Recurring; birthday or
   homeiversary → Important dates; `#list` → that list; anything else → Misc.
 - **Task notes** *(owner request 2026-12-17)*: once saved, notes show as text (web links clickable) with an Edit button; Save closes the box.

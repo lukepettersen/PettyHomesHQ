@@ -11,7 +11,7 @@ import { loadDateTasks, loadTeam } from "@/server/tasks";
 import { isDueForTouch } from "@/lib/filters";
 import { advanceAfterDone, applyTemplate, contractAnchors, factsOf, loadTemplates, moveFile } from "@/server/automation";
 import { dateFromIso, isoFromDate, todayCentral } from "@/lib/normalize";
-import { canUnlink, categoryOf, validRepeat, longIso, nextDue, parseQuickAdd, parseTime, stripPersonWord, workdays, type Repeat } from "@/lib/tasks";
+import { LEAD_STAGES_KEY, canUnlink, categoryOf, validRepeat, longIso, nextDue, parseQuickAdd, parseTime, stripPersonWord, workdays, type Repeat } from "@/lib/tasks";
 
 const id = z.string().trim().min(1).max(200);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
@@ -340,5 +340,17 @@ export async function saveReturnAddress(text: string) {
     const value = z.string().max(300).parse(text).split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 4).join("\n");
     await db.appSetting.upsert({ where: { key: "cards.returnAddress" }, update: { value }, create: { key: "cards.returnAddress", value } });
     await logActivity(user.id, "update", "setting", null, "Changed the return address for card envelopes");
+  });
+}
+
+/** Leads column: which stages' due-for-a-touch people show under Leads (owner request 2026-12-29). */
+export async function saveLeadStages(input: string[]) {
+  return guarded(null, async (user) => {
+    const want = z.array(z.string().max(80)).max(50).parse(input);
+    const stages = (await db.stage.findMany({ select: { name: true } })).map((s) => s.name);
+    const value = want.filter((s) => stages.includes(s));
+    await db.appSetting.upsert({ where: { key: LEAD_STAGES_KEY }, create: { key: LEAD_STAGES_KEY, value }, update: { value } });
+    await logActivity(user.id, "update", "setting", null, `Leads column stages: ${value.join(", ") || "none"}`);
+    revalidatePath("/tasks");
   });
 }
