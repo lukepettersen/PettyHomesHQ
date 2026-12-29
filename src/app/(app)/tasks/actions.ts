@@ -11,7 +11,7 @@ import { loadDateTasks, loadTeam } from "@/server/tasks";
 import { isDueForTouch } from "@/lib/filters";
 import { advanceAfterDone, applyTemplate, contractAnchors, factsOf, loadTemplates, moveFile } from "@/server/automation";
 import { dateFromIso, isoFromDate, todayCentral } from "@/lib/normalize";
-import { LEAD_STAGES_KEY, canUnlink, categoryOf, validRepeat, longIso, nextDue, parseQuickAdd, parseTime, stripPersonWord, workdays, type Repeat } from "@/lib/tasks";
+import { LEAD_STAGES_KEY, leadStages, canUnlink, categoryOf, validRepeat, longIso, nextDue, parseQuickAdd, parseTime, stripPersonWord, workdays, type Repeat } from "@/lib/tasks";
 
 const id = z.string().trim().min(1).max(200);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
@@ -204,13 +204,21 @@ export async function logTouch(personId: string) {
 }
 
 // ---------- Spread out Due for a touch ----------
-const spreadSchema = z.object({ perDay: z.coerce.number().int().min(1, "At least 1 a day").max(100) });
+const spreadSchema = z.object({ perDay: z.coerce.number().int().min(1, "At least 1 a day").max(100), column: z.enum(["touch", "leads"]).default("touch") });
+
+/** Ids of people with a follow-up frequency in one column: Leads (their stage is picked for it) or Due for a touch. */
+async function columnFilter(column: "touch" | "leads") {
+  const [leadsList, setting, stages] = await Promise.all([db.taskList.findUnique({ where: { builtin: "leads" } }), db.appSetting.findUnique({ where: { key: LEAD_STAGES_KEY } }), db.stage.findMany({ select: { name: true } })]);
+  const names = leadsList ? leadStages(setting?.value, stages.map((s) => s.name)) : [];
+  const inLeads = { stage: { name: { in: names } } };
+  return column === "leads" ? inLeads : names.length ? { NOT: inLeads } : {};
+}
 
 /** Everyone due gets a weekday to show up: the first few today (or Monday), the next few the next weekday, and so on. No fake texts. */
 export async function spreadTouches(input: z.input<typeof spreadSchema>) {
   return guarded(null, async (user) => {
-    const { perDay } = spreadSchema.parse(input);
-    const people = await db.person.findMany({ where: { deletedAt: null, followUpDays: { gt: 0 } }, select: { id: true, followUpDays: true, lastTextAt: true, touchAfter: true } });
+    const { perDay, column } = spreadSchema.parse(input);
+    const people = await db.person.findMany({ where: { deletedAt: null, followUpDays: { gt: 0 }, ...(await columnFilter(column)) }, select: { id: true, followUpDays: true, lastTextAt: true, touchAfter: true } });
     // Everyone due, including people an earlier Spread out is holding back, so it can be re-spread in one go.
     // Same order as the list: never texted first, then the longest since the last text.
     const due = people.filter((p) => isDueForTouch({ ...p, touchAfter: null })).sort((a, b) => (a.lastTextAt?.getTime() ?? 0) - (b.lastTextAt?.getTime() ?? 0));
@@ -223,7 +231,7 @@ export async function spreadTouches(input: z.input<typeof spreadSchema>) {
       where: { id: { in: due.slice(d * perDay, (d + 1) * perDay).map((p) => p.id) } },
       data: { touchAfter: day.getTime() === today.getTime() ? null : day },
     })));
-    await logActivity(user.id, "update", "person", "touches", `Spread out Due for a touch: ${due.length} people, ${perDay} a day over ${days} days`);
+    await logActivity(user.id, "update", "person", "touches", `Spread out ${column === "leads" ? "Leads" : "Due for a touch"}: ${due.length} people, ${perDay} a day over ${days} days`);
     refresh();
     revalidatePath("/people");
     return { people: due.length, days, lastDay: isoFromDate(dates[days - 1]) };
@@ -231,10 +239,11 @@ export async function spreadTouches(input: z.input<typeof spreadSchema>) {
 }
 
 /** Undo Spread out: everyone held back shows up again right away. */
-export async function unspreadTouches() {
+export async function unspreadTouches(input: "touch" | "leads" = "touch") {
   return guarded(null, async (user) => {
-    const r = await db.person.updateMany({ where: { touchAfter: { not: null } }, data: { touchAfter: null } });
-    await logActivity(user.id, "update", "person", "touches", `Undid Spread out on Due for a touch (${r.count} people)`);
+    const column = z.enum(["touch", "leads"]).parse(input);
+    const r = await db.person.updateMany({ where: { touchAfter: { not: null }, ...(await columnFilter(column)) }, data: { touchAfter: null } });
+    await logActivity(user.id, "update", "person", "touches", `Undid Spread out on ${column === "leads" ? "Leads" : "Due for a touch"} (${r.count} people)`);
     refresh();
     revalidatePath("/people");
     return { count: r.count };

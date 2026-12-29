@@ -153,9 +153,13 @@ export async function loadTaskBoard() {
     .map((p) => ({ personId: p.id, name: p.name, followUpDays: p.followUpDays!, lastContact: p.lastTextAt ? p.lastTextAt.toISOString() : null, assigneeId: p.assignedToId, stage: p.stage?.name ?? null, lead: !!p.stage && leadStageNames.includes(p.stage.name) }))
     .sort((a, b) => (a.lastContact ?? "").localeCompare(b.lastContact ?? ""));
   // People held back by Spread out who would otherwise be due now ("Show all now" puts them back).
-  const waiting = people.filter((p) => p.touchAfter && !isDueForTouch(p) && isDueForTouch({ ...p, touchAfter: null })).length;
+  // Each column (Due for a touch, Leads) spreads its own people (owner report 2026-12-29).
+  const leadsOn = !!(await db.taskList.findUnique({ where: { builtin: "leads" } }));
+  const colOf = (p: { stage: { name: string } | null }): "touch" | "leads" => (leadsOn && !!p.stage && leadStageNames.includes(p.stage.name) ? "leads" : "touch");
+  const count = (f: (p: (typeof people)[number]) => boolean) => ({ touch: people.filter((p) => colOf(p) === "touch" && f(p)).length, leads: people.filter((p) => colOf(p) === "leads" && f(p)).length });
+  const waiting = count((p) => !!p.touchAfter && !isDueForTouch(p) && isDueForTouch({ ...p, touchAfter: null }));
   // Everyone Spread out would (re)spread: due now or held back by an earlier spread, any day of the week.
-  const spreadable = people.filter((p) => isDueForTouch({ ...p, touchAfter: null })).length;
+  const spreadable = count((p) => isDueForTouch({ ...p, touchAfter: null }));
   return {
     today, team, touches, waiting, spreadable, weekend, stages, leadStages: leadStageNames,
     lists: lists.map((l): ListRow => ({ id: l.id, name: l.name, builtin: l.builtin, showOnToday: l.showOnToday })),

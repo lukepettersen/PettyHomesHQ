@@ -14,7 +14,7 @@ import { RepeatPicker } from "./RepeatPicker";
 import { PersonLink, TaskLine, Toast } from "./parts";
 import { saveTrail } from "@/components/TaskTrail";
 
-type Props = { returnAddress: string; today: string; team: TeamMember[]; lists: ListRow[]; tasks: TaskRow[]; doneToday: DoneRow[]; touches: TouchRow[]; stages: string[]; leadStages: string[]; waiting: number; spreadable: number; weekend: boolean; meId: string; initialView: string; initialWho: string; initialTask: string | null };
+type Props = { returnAddress: string; today: string; team: TeamMember[]; lists: ListRow[]; tasks: TaskRow[]; doneToday: DoneRow[]; touches: TouchRow[]; stages: string[]; leadStages: string[]; waiting: { touch: number; leads: number }; spreadable: { touch: number; leads: number }; weekend: boolean; meId: string; initialView: string; initialWho: string; initialTask: string | null };
 type Done = { row: TaskRow; realId: string; nextId: string | null };
 
 const keyOf = (l: ListRow) => l.builtin ?? `list:${l.id}`;
@@ -93,7 +93,8 @@ export function TasksApp(p: Props) {
   const leadsOn = p.lists.some((l) => l.builtin === "leads");
   const peopleView = (v: string) => v === "touch" || v === "leads";
   const peopleIn = (v: string) => allTouches.filter((t) => (v === "leads" ? leadsOn && t.lead : !(leadsOn && t.lead)));
-  const touches = peopleIn(view === "leads" ? "leads" : "touch");
+  const col: "touch" | "leads" = view === "leads" ? "leads" : "touch";
+  const touches = peopleIn(col);
   const onToday = (k: string) => listByKey.get(k)?.showOnToday !== false;
   const whoOk = (t: TaskRow) => who === "everyone" || t.assigneeId === (who === "me" ? p.meId : who);
   const inView = (t: TaskRow, v: string) => (v === "today" ? !!t.due && diffDays(t.due, p.today) <= 0 && onToday(t.cat) : v === "upcoming" ? !!t.due && diffDays(t.due, p.today) > 0 : t.cat === v);
@@ -366,18 +367,18 @@ export function TasksApp(p: Props) {
               </label>
             </span>
           )}
-          {view === "touch" && (p.spreadable > 1 || p.waiting > 0) && (
+          {peopleView(view) && (p.spreadable[col] > 1 || p.waiting[col] > 0) && (
             <span className="flex flex-wrap items-center gap-2 text-sm">
-              {p.waiting > 0 && (
+              {p.waiting[col] > 0 && (
                 <button type="button" className="btn" disabled={pending} onBlur={() => setConfirmUnspread(false)} onClick={() => {
                   if (!confirmUnspread) { setConfirmUnspread(true); return; }
                   setConfirmUnspread(false);
                   start(async () => {
-                    const r = await unspreadTouches();
+                    const r = await unspreadTouches(col);
                     if (!r.ok) { setToast(r.error); return; }
                     setToast("Undone. Everyone due shows up again."); refresh();
                   });
-                }}>{confirmUnspread ? `Click again to show all ${p.waiting} now` : `Undo spread out (${p.waiting} waiting)`}</button>
+                }}>{confirmUnspread ? `Click again to show all ${p.waiting[col]} now` : `Undo spread out (${p.waiting[col]} waiting)`}</button>
               )}
               <label className="flex items-center gap-1.5">Show
                 <input type="number" min={1} max={100} className="input w-16" value={perDay} onChange={(e) => { setPerDay(e.target.value); setConfirmSpread(false); }} aria-label="People a day" />
@@ -386,11 +387,11 @@ export function TasksApp(p: Props) {
                 if (!confirmSpread) { setConfirmSpread(true); return; }
                 setConfirmSpread(false);
                 start(async () => {
-                  const r = await spreadTouches({ perDay: +perDay });
+                  const r = await spreadTouches({ perDay: +perDay, column: col });
                   if (!r.ok) { setToast(r.error); return; }
                   setToast(`Spread out ${r.data!.people} people: ${perDay} a day through ${longIso(r.data!.lastDay)}.`); refresh();
                 });
-              }}>{confirmSpread ? `Click again to spread ${p.spreadable} over ${Math.ceil(p.spreadable / Math.max(1, +perDay || 1))} weekdays` : "Spread out"}</button>
+              }}>{confirmSpread ? `Click again to spread ${p.spreadable[col]} over ${Math.ceil(p.spreadable[col] / Math.max(1, +perDay || 1))} weekdays` : "Spread out"}</button>
             </span>
           )}
         </div>
