@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/Modal";
-import { ENVELOPES, envelopesHtml, labelsHtml, type EnvelopeSize } from "@/lib/labels";
+import { ENVELOPES, labelsHtml, type EnvelopeSize } from "@/lib/labels";
+import { envelopesPdf } from "@/lib/envelopePdf";
 import { saveReturnAddress } from "./actions";
 
 /** "🖨 Labels" on Important dates (owner request 2026-11-24): the cards' names and addresses on a sheet of mailing
@@ -21,7 +22,12 @@ export function PrintLabels({ rows, returnAddress }: { rows: { name: string; add
   const print = () => {
     const w = window.open("", "_blank");
     if (!w) { alert("Your browser blocked the pop-up. Allow pop-ups for HQ and try again."); return; }
-    w.document.open(); w.document.write(on === "envelopes" ? envelopesHtml(ok, ret, size) : labelsHtml(ok, start)); w.document.close();
+    // Envelopes open as a PDF (owner 2026-12-29), so the browser can't add its date/time header and footer.
+    if (on === "envelopes") {
+      w.document.write("<p style=\"font-family:sans-serif\">Making your envelopes…</p>");
+      void envelopesPdf(ok, ret, size).then((bytes) => { w.location.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" })); })
+        .catch(() => { w.document.body.textContent = "Couldn't make the envelopes. Close this tab and try again."; });
+    } else { w.document.open(); w.document.write(labelsHtml(ok, start)); w.document.close(); }
     try { localStorage.setItem("hq.cardPrint", on); localStorage.setItem("hq.envelopeSize", size); } catch { /* fine */ }
     if (on === "envelopes" && ret !== returnAddress) void saveReturnAddress(ret);
     setOpen(false);
@@ -53,7 +59,7 @@ export function PrintLabels({ rows, returnAddress }: { rows: { name: string; add
             </>)}
             <p className="text-xs muted">{on === "labels"
               ? <>In the print window: paper size Letter, scale <b>100%</b> (or &quot;Actual size&quot;), margins None or Default. Print one on plain paper first and hold it over a label sheet to check it lines up.</>
-              : <>In the print window: paper size <b>{size === "long" ? "#10 envelope" : size === "small" ? "A2 envelope" : "A7 envelope"}</b> (or a custom {ENVELOPES[size].w} × {ENVELOPES[size].h} in), landscape, scale <b>100%</b>, margins None. One envelope per page: load them in your printer&apos;s envelope tray the way its manual shows. Try one on a plain sheet cut to size first.</>}</p>
+              : <>A PDF opens with one envelope per page and nothing else on it. Print it with paper size <b>{size === "long" ? "#10 envelope" : size === "small" ? "A2 envelope" : "A7 envelope"}</b> (or a custom {ENVELOPES[size].w} × {ENVELOPES[size].h} in) and scale <b>Actual size</b> (100%). One envelope per page: load them in your printer&apos;s envelope tray the way its manual shows. Try one on a plain sheet cut to size first.</>}</p>
             <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button><button type="button" className="btn btn-primary" disabled={!ok.length} onClick={print}>Print</button></div>
           </div>
         </Modal>

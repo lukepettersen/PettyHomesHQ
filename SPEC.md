@@ -1661,7 +1661,7 @@ None right now. New ones get added here.
   (5¾" × 4¼"), landscape, one a page,
   the recipient in the middle and the return address small at the top left (editable in the pop-up, remembered in
   AppSetting `cards.returnAddress`; starts as "Petty Homes" and the mass-email mailing address). The last choice
-  (labels or envelopes, and the envelope size; A2 to start) is remembered on that computer.
+  (labels or envelopes, and the envelope size; A2 to start) is remembered on that computer. *Envelopes print from a PDF (owner 2026-12-29)*, so the browser never adds its date, time or page title.
 
 - **Attach from their files** *(owner request 2026-11-25)*: the contact's Email tab and the Draft email pop-up have
   📎 Attach file (upload) and **📁 From their files** (pick from the contact's Files card; a copy is attached, the file
