@@ -62,7 +62,10 @@ export function TasksApp(p: Props) {
   const [newList, setNewList] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelList, setConfirmDelList] = useState(false);
-  const [perDay, setPerDay] = useState("5");
+  // Each cadence list keeps its own "a day" number, remembered on this computer (owner 2026-12-29).
+  const [perDayBy, setPerDayBy] = useState<Record<string, string>>({});
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after the page loads (no localStorage on the server)
+  useEffect(() => { try { setPerDayBy(JSON.parse(localStorage.getItem("hq.spreadPerDay") ?? "{}")); } catch { /* fine */ } }, []);
   const [confirmSpread, setConfirmSpread] = useState(false);
   const [confirmUnspread, setConfirmUnspread] = useState(false);
   const [pending, start] = useTransition();
@@ -95,6 +98,8 @@ export function TasksApp(p: Props) {
   const peopleIn = (v: string) => allTouches.filter((t) => (v === "leads" ? leadsOn && t.lead : !(leadsOn && t.lead)));
   const col: "touch" | "leads" = view === "leads" ? "leads" : "touch";
   const touches = peopleIn(col);
+  const perDay = perDayBy[col] ?? "5";
+  const setPerDay = (v: string) => setPerDayBy((x) => { const n = { ...x, [col]: v }; try { localStorage.setItem("hq.spreadPerDay", JSON.stringify(n)); } catch { /* fine */ } return n; });
   const onToday = (k: string) => listByKey.get(k)?.showOnToday !== false;
   const whoOk = (t: TaskRow) => who === "everyone" || t.assigneeId === (who === "me" ? p.meId : who);
   const inView = (t: TaskRow, v: string) => (v === "today" ? !!t.due && diffDays(t.due, p.today) <= 0 && onToday(t.cat) : v === "upcoming" ? !!t.due && diffDays(t.due, p.today) > 0 : t.cat === v);
@@ -367,7 +372,7 @@ export function TasksApp(p: Props) {
               </label>
             </span>
           )}
-          {peopleView(view) && (p.spreadable[col] > 1 || p.waiting[col] > 0) && (
+          {peopleView(view) && touchVisible && (
             <span className="flex flex-wrap items-center gap-2 text-sm">
               {p.waiting[col] > 0 && (
                 <button type="button" className="btn" disabled={pending} onBlur={() => setConfirmUnspread(false)} onClick={() => {
@@ -383,7 +388,7 @@ export function TasksApp(p: Props) {
               <label className="flex items-center gap-1.5">Show
                 <input type="number" min={1} max={100} className="input w-16" value={perDay} onChange={(e) => { setPerDay(e.target.value); setConfirmSpread(false); }} aria-label="People a day" />
                 a day</label>
-              <button type="button" className="btn" disabled={pending || !(+perDay >= 1)} onBlur={() => setConfirmSpread(false)} onClick={() => {
+              <button type="button" className="btn" disabled={pending || !(+perDay >= 1) || p.spreadable[col] < 1} title={p.spreadable[col] < 1 ? "No one in this list is due right now" : undefined} onBlur={() => setConfirmSpread(false)} onClick={() => {
                 if (!confirmSpread) { setConfirmSpread(true); return; }
                 setConfirmSpread(false);
                 start(async () => {
