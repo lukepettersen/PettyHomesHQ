@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { logActivity } from "@/server/activity";
 import { UserError } from "@/server/safe";
 import { cleanOther, type OtherIncome } from "@/lib/otherIncome";
+import type { RefPerson } from "@/lib/referralBoard";
 import { dateFromIso, formatPhone, isoFromDate, todayCentral } from "@/lib/normalize";
 import {
   clientNameOf, commissionPctOf, contactNameFor, importKeyOf, streetOf, lenderLabel, matchSale, moneyFor, readSalesCsv, referralPctOf, sourceLabel,
@@ -427,4 +428,14 @@ export async function copyReferralsOnce(user: SalesUser): Promise<number> {
   for (const [personId, { ref }] of newest) await db.person.update({ where: { id: personId }, data: { referredBy: ref.slice(0, 120) } });
   if (newest.size) await logActivity(user.id, "update", "person", null, `Filled in "Referred by" on ${newest.size} contacts from their sales`);
   return newest.size;
+}
+
+/** Sales -> Referrals (owner request 2026-12-30): contacts with a Referred by (linked or typed), for `referrerBoard`. Owner only. */
+export async function loadReferralPeople(user: SalesUser): Promise<RefPerson[]> {
+  ownerOnly(user);
+  const rows = await db.person.findMany({
+    where: { deletedAt: null, OR: [{ referredById: { not: null } }, { AND: [{ referredBy: { not: null } }, { referredBy: { not: "" } }] }] },
+    select: { id: true, name: true, referredBy: true, referrer: { select: { id: true, name: true, deletedAt: true } } },
+  });
+  return rows.map((r) => ({ id: r.id, name: r.name, referredBy: r.referredBy, referrer: r.referrer && !r.referrer.deletedAt ? { id: r.referrer.id, name: r.referrer.name } : null }));
 }

@@ -7,6 +7,8 @@ import type { SaleView } from "@/server/sales";
 import { breakdown, compareYears, dashboard, DEFAULT_SALE_COLUMNS, MONTHS, periodOf, SALE_COLUMNS, SOURCES, STATUS_LABEL, saleYears, summaryBy, type DashCard, type StartYear, type SaleColumn, type SummaryBy, type StatSale, type Totals, moneyFor } from "@/lib/sales";
 import { Dashboard } from "./Dashboard";
 import { OtherIncomeTab } from "./OtherIncome";
+import { ReferralsTab } from "./Referrals";
+import type { RefPerson } from "@/lib/referralBoard";
 import { otherByYear, type OtherIncome } from "@/lib/otherIncome";
 import { applyImportAction, deleteSaleAction, findPeopleAction, previewImportAction, resolveReviewAction, saveColumnsAction, saveSaleAction } from "./actions";
 
@@ -16,12 +18,12 @@ const $ = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const pct = (n: number) => `${n.toFixed(2)}%`;
 const day = (iso: string | null) => { if (!iso) return "—"; const [y, m, d] = iso.split("-"); return `${Number(m)}/${Number(d)}/${y.slice(2)}`; };
 const stat = (rows: SaleView[]): StatSale[] => rows.map((r) => ({ status: r.status, side: r.side, closeDate: r.closeDate, source: r.source, referredFrom: r.referredFrom, price: r.price, listPrice: r.listPrice, gross: r.gross, net: r.net, commissionPaid: r.commissionPaid }));
-type Tab = "dashboard" | "summary" | "list" | "review" | "other" | "import";
+type Tab = "dashboard" | "summary" | "list" | "review" | "other" | "referrals" | "import";
 
-export function SalesApp({ rows, today, columns, cards, startYear, other }: { rows: SaleView[]; today: string; columns: SaleColumn[]; cards: DashCard[]; startYear: StartYear; other: OtherIncome }) {
+export function SalesApp({ rows, today, columns, cards, startYear, other, referralPeople }: { rows: SaleView[]; today: string; columns: SaleColumn[]; cards: DashCard[]; startYear: StartYear; other: OtherIncome; referralPeople: RefPerson[] }) {
   const [tab, setTab] = useState<Tab>("dashboard");
   const review = rows.filter((r) => r.review?.length);
-  const tabs: [Tab, string, number | null][] = [["dashboard", "Dashboard", null], ["summary", "Summary", null], ["list", "All sales", rows.length], ["review", "Review", review.length], ["other", "Other income", null], ["import", "Import", null]];
+  const tabs: [Tab, string, number | null][] = [["dashboard", "Dashboard", null], ["summary", "Summary", null], ["list", "All sales", rows.length], ["review", "Review", review.length], ["other", "Other income", null], ["referrals", "Referrals", null], ["import", "Import", null]];
   return (
     <div className="mx-auto max-w-7xl px-4 py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -40,6 +42,7 @@ export function SalesApp({ rows, today, columns, cards, startYear, other }: { ro
         {tab === "dashboard" && <Dashboard rows={rows} today={today} cards={cards} startYear={startYear} />}
         {tab === "summary" && <Summary rows={rows} today={today} other={other} />}
         {tab === "other" && <OtherIncomeTab other={other} />}
+        {tab === "referrals" && <ReferralsTab people={referralPeople} rows={rows} />}
         {tab === "list" && <SalesList rows={rows} today={today} columns={columns} />}
         {tab === "review" && <Review rows={review} />}
         {tab === "import" && <Import />}

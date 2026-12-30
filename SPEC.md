@@ -824,6 +824,10 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
   already in HQ gets its sale.
 - **Contact page → Past Sales card** (everyone): "N deals with Luke", each with address, side, close date and status.
   No money fields here: no commission, GCI or split. Fell-through sales are left off.
+- **Referrals tab** *(owner request 2026-12-30)*: everyone who has referred the owner business (a contact's Referred by,
+  linked or typed, and a sale's Referred from), most closed deals first: people referred (click to list them), closed and
+  pending deals from them, volume, gross commission, last closing. Typed names not linked yet say "(not linked)" with a
+  link to Admin → Link referrals. Owner only like the rest of Sales. `src/lib/referralBoard.ts` (tested).
 
 ## 8. Task templates and automations
 
