@@ -53,6 +53,11 @@ export function TasksApp(p: Props) {
   const [dirty, setDirty] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [justDone, setJustDone] = useState<Record<string, Done>>({});
+  // Checked tasks slide off after a moment (owner request 2026-12-31); they stay in Done today to reopen.
+  const [leaving, setLeaving] = useState<Record<string, true>>({});
+  const [gone, setGone] = useState<Record<string, true>>({});
+  const doneRef = useRef(justDone);
+  useEffect(() => { doneRef.current = justDone; }, [justDone]);
   const [touched, setTouched] = useState<string[]>([]);
   const [toast, setToast] = useState("");
   const [qa, setQa] = useState("");
@@ -85,8 +90,8 @@ export function TasksApp(p: Props) {
   }, [who, view]);
 
   const listByKey = useMemo(() => new Map(p.lists.map((l) => [keyOf(l), l])), [p.lists]);
-  // Checked-off tasks stay visible (struck through) until you switch lists, so a mis-click is easy to undo.
-  const rows = useMemo(() => [...p.tasks.filter((t) => !justDone[t.id]), ...Object.values(justDone).map((d) => ({ ...d.row, done: true }))], [p.tasks, justDone]);
+  // Checked-off tasks show struck through for a moment, then slide off; Done today below can reopen them.
+  const rows = useMemo(() => [...p.tasks.filter((t) => !justDone[t.id]), ...Object.values(justDone).filter((d) => !gone[d.row.id]).map((d) => ({ ...d.row, done: true }))], [p.tasks, justDone, gone]);
   // Due for a touch is Luke's list (owner, 2026-10-21): shown for Everyone or the owner, never for a teammate.
   const ownerId = p.team.find((m) => m.isOwner)?.id;
   const viewingId = who === "me" ? p.meId : who;
@@ -151,6 +156,7 @@ export function TasksApp(p: Props) {
       const r = await reopenTask({ id: d.realId, nextId: d.nextId });
       if (!r.ok) { setToast(r.error); return; }
       setJustDone((j) => { const n = { ...j }; delete n[t.id]; return n; });
+      setLeaving((x) => { const n = { ...x }; delete n[t.id]; return n; });
       refresh(); return;
     }
     setJustDone((j) => ({ ...j, [t.id]: { row: t, realId: t.id, nextId: null } }));
@@ -159,6 +165,8 @@ export function TasksApp(p: Props) {
     const realId = t.virtual ? (r.data as { id: string }).id : t.id;
     const nextId = t.virtual ? null : (r.data as { nextId: string | null }).nextId;
     setJustDone((j) => ({ ...j, [t.id]: { row: t, realId, nextId } }));
+    setTimeout(() => { if (doneRef.current[t.id]) setLeaving((x) => ({ ...x, [t.id]: true })); }, 900);
+    setTimeout(() => { if (doneRef.current[t.id]) setGone((x) => ({ ...x, [t.id]: true })); }, 1500);
     const movedTo = t.virtual ? null : (r.data as { movedTo?: string | null }).movedTo;
     if (nextId && t.repeat) setToast(`Done. Next one created (${repeatLabel(t.repeat).toLowerCase()}).`);
     else if (movedTo) setToast(`Done. ${t.personName ?? "Their file"} moved to ${movedTo}.`);
@@ -198,7 +206,9 @@ export function TasksApp(p: Props) {
 
   // ---------- Pieces ----------
   const line = (t: TaskRow, showPerson = true, compact = false) => (
-    <TaskLine key={t.id} task={t} today={p.today} team={p.team} selected={t.id === selId} showPerson={showPerson} compact={compact} onToggle={() => toggle(t)} onOpen={() => open(t.id)} />
+    <div key={t.id} className={`grid border-t border-misty first:border-t-0 transition-all duration-500 ease-in motion-reduce:transition-none ${leaving[t.id] ? "translate-x-full grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]"}`}>
+      <div className="min-h-0 overflow-hidden"><TaskLine task={t} today={p.today} team={p.team} selected={t.id === selId} showPerson={showPerson} compact={compact} onToggle={() => toggle(t)} onOpen={() => open(t.id)} /></div>
+    </div>
   );
   const touchLine = (t: TouchRow) => (
     <div key={t.personId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-misty px-2.5 py-1.5 text-sm first:border-t-0">
@@ -437,7 +447,7 @@ export function TasksApp(p: Props) {
 
         {arranging && <ArrangeLists lists={p.lists} notify={setToast} onClose={(saved) => { setArranging(false); if (saved) refresh(); }} />}
         {body()}
-        {view === "today" && <DoneToday rows={p.doneToday.filter((d) => (who === "everyone" || d.doneById === viewingId || d.assigneeId === viewingId) && !Object.values(justDone).some((x) => x.realId === d.id))} team={p.team} onChanged={refresh} notify={setToast} />}
+        {view === "today" && <DoneToday rows={p.doneToday.filter((d) => (who === "everyone" || d.doneById === viewingId || d.assigneeId === viewingId) && !Object.values(justDone).some((x) => x.realId === d.id && !gone[x.row.id]))} team={p.team} onChanged={refresh} notify={setToast} />}
         {view === "today" && rows.length === 0 && allTouches.length === 0 && empty("No tasks yet. Type one in the box above, or add one from a person's page.")}
         <p className="text-xs muted">Quick add understands <code>today</code>, <code>tomorrow</code>, a weekday, <code>next week</code>, <code>9am</code>, <code>every month</code>, <code>#list</code>, <code>@alyssa</code> and <code>re Name</code>. See <Link className="link" href="/people">People</Link> to add tasks for a person.</p>
       </main>

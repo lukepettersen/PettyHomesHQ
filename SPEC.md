@@ -965,6 +965,8 @@ in search, exports, the API, the text assistant or the Claude connector. Money l
 - **One task list everywhere:** tasks typed on the Tasks page, a person's own tasks and
   checklist steps from their files are the same records. Checking one off anywhere checks it
   off everywhere.
+- **Checked tasks slide off** *(owner request 2026-12-31)*: a checked task shows struck through for about a second,
+  then slides off its list into Done today (reopen it there).
 - **Done today** *(owner request 2026-10-28)*: at the bottom of Today, a folded "▸ Done today N" lists every task
   someone checked off since midnight Central (newest first) with the contact, who checked it off and the time. It
   follows the Me / Everyone / teammate picker: a person's list shows what they checked off and their own tasks someone
