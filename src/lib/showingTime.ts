@@ -130,3 +130,13 @@ export function showingReadProblem(subject: string, body: string): string {
   const apostrophe = /Buyer’s/.test(t) ? " (curly apostrophe in Buyer’s)" : "";
   return `Found: ${found.join(", ") || "none"}. Missing: ${missing.join(", ") || "none"}${apostrophe}. Text length ${t.length}${t.length < 200 ? " (the email body looks empty: maybe HTML only)" : ""}.`;
 }
+
+/** A second confirmation for the same house, day and side at a different time is the same showing moved
+ *  (owner report 2027-01-02: 1031 Victoria was saved at 10:45 and 11:45, so the listing agent was texted twice).
+ *  Returns the showing it moves, if any. */
+export function movedFrom<T extends { address: string; start: string; status: string }>(sameDay: T[], e: { address: string; start: string }): T | null {
+  const k = streetKey(e.address)?.toLowerCase();
+  return sameDay.find((x) => x.status === "confirmed" && x.start !== e.start
+    && (x.address.toLowerCase() === e.address.toLowerCase() || (!!k && streetKey(x.address)?.toLowerCase() === k))) ?? null;
+}
+

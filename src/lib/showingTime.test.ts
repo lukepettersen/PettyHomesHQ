@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseShowingEmail, pickListingTemplate, splitAgent, streetKey, to24 } from "./showingTime";
+import { parseShowingEmail, pickListingTemplate, splitAgent, streetKey, to24, movedFrom } from "./showingTime";
 
 // Shaped like real ShowingTime emails (names, numbers and addresses changed).
 const CONFIRMED = `| Showing Confirmed |
@@ -134,5 +134,17 @@ describe("more listing email layouts (owner report 2026-11-23)", () => {
     expect(parseShowingEmail(sub, noSection, at)?.agent).toMatchObject({ name: "Pahola Clysdale", company: "RE/MAX Advantage Plus" });
     expect(showingReadProblem(sub, "")).toMatch(/looks empty/);
     expect(showingReadProblem(sub, curly)).not.toMatch(/Pahola|398|msn/); // no personal details
+  });
+});
+
+describe("movedFrom", () => {
+  const rows = [{ address: "1031 Victoria Street N, Saint Paul, MN 55103", start: "11:45", status: "confirmed" }, { address: "5420 30th Avenue S, Minneapolis", start: "12:45", status: "confirmed" }];
+  it("the same house at another time that day is the showing moved", () => {
+    expect(movedFrom(rows, { address: "1031 Victoria St N, Saint Paul, MN 55103", start: "10:45" })?.start).toBe("11:45");
+  });
+  it("not a different house, the same time, or a cancelled one", () => {
+    expect(movedFrom(rows, { address: "1033 Victoria Street N", start: "10:45" })).toBeNull();
+    expect(movedFrom(rows, { address: "1031 Victoria Street N", start: "11:45" })).toBeNull();
+    expect(movedFrom([{ ...rows[0], status: "cancelled" }], { address: "1031 Victoria Street N", start: "10:45" })).toBeNull();
   });
 });

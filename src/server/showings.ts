@@ -6,7 +6,7 @@ import { alertIfWanted } from "@/server/sounds";
 import { dateFromIso, formatPhone, isoFromDate, normalizePhone, todayCentral } from "@/lib/normalize";
 import { centralToUtc } from "@/lib/scheduledText";
 import { formatTime, longIso } from "@/lib/tasks";
-import { parseShowingEmail, showingReadProblem, streetKey, type ShowingEmail } from "@/lib/showingTime";
+import { movedFrom, parseShowingEmail, showingReadProblem, streetKey, type ShowingEmail } from "@/lib/showingTime";
 
 // Showings on our listings from ShowingTime's emails (owner request 2026-11-01; SPEC.md §10 Showings). Called by the
 // Gmail sync for every email from showingtime.com; anything that isn't about one of our listings is ignored.
@@ -71,6 +71,29 @@ async function confirmed(e: ShowingEmail, ownerId: string, gmailId: string) {
   const had = (await db.showing.findUnique({ where: { key: e.key }, select: { agentId: true } }))
     ?? sameTime.find((x) => x.address.toLowerCase() === e.address.toLowerCase() || (!!k && streetKey(x.address)?.toLowerCase() === k)) ?? null;
   if (had) return { added: false, why: "Already in HQ (the same email in two inboxes, or read twice).", personId: had.agentId }; // already read
+  // The same house that day at another time: the showing moved, so its steps move with it instead of starting over.
+  const moved = movedFrom(await db.showing.findMany({ where: { date: dateFromIso(e.date), side: e.side } }), e);
+  if (moved) {
+    const future = centralToUtc(e.date, e.start).getTime() > Date.now();
+    await db.$transaction(async (tx) => {
+      await tx.showing.update({ where: { id: moved.id }, data: { key: e.key, start: e.start, end: e.end, total: e.total } });
+      // Steps already done or sent stay done; the open ones are made again for the new time, minus those already sent.
+      const done = new Set((await tx.task.findMany({ where: { showingId: moved.id, deletedAt: null, OR: [{ completedAt: { not: null } }, { autoState: "sent" }] }, select: { templateId: true, stepId: true } }))
+        .flatMap((t) => (t.templateId && t.stepId ? [`${t.templateId}:${t.stepId}`] : [])));
+      await tx.task.updateMany({ where: { showingId: moved.id, completedAt: null, deletedAt: null }, data: { deletedAt: new Date(), autoState: "off" } });
+      if (future) {
+        await runTrigger(tx, e.side === "buyer" ? "showing:booked" : "showing:confirmed", { personId: moved.agentId, showingId: moved.id, start: isoFromDate(todayCentral()),
+          dates: { showing: e.date, showingEnd: e.date }, times: { showing: e.start, showingEnd: e.end ?? e.start } }, ownerId);
+        const again = (await tx.task.findMany({ where: { showingId: moved.id, completedAt: null, deletedAt: null }, select: { id: true, templateId: true, stepId: true } }))
+          .filter((t) => done.has(`${t.templateId}:${t.stepId}`)).map((t) => t.id);
+        if (again.length) await tx.task.updateMany({ where: { id: { in: again } }, data: { deletedAt: new Date(), autoState: "off" } });
+        if (moved.noTexts) await tx.task.updateMany({ where: { showingId: moved.id, kind: "text", autoState: "pending", deletedAt: null }, data: { autoState: "off", autoError: "Their listing says no text messages, so it wasn't texted. Email or call them instead." } });
+      }
+      await tx.timelineEntry.create({ data: { personId: moved.agentId, kind: "note", body: `Showing moved (ShowingTime): ${moved.address}, ${when(e)} (was ${formatTime(moved.start)})` } });
+    });
+    await logActivity(ownerId, "update", "showing", moved.agentId, `Showing moved: ${moved.address}, ${when(e)}`);
+    return { added: false, why: `Same showing at a new time (${formatTime(moved.start)} → ${formatTime(e.start)}): moved it and its steps instead of adding a second one.`, personId: moved.agentId };
+  }
   const mobile = normalizePhone(e.agent.mobile), office = normalizePhone(e.agent.office);
   const phones = [mobile, office].filter((n) => n.length === 10);
   const existing = e.agent.email || phones.length ? await db.person.findFirst({ where: { deletedAt: null, OR: [

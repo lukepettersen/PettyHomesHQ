@@ -1764,3 +1764,6 @@ None right now. New ones get added here.
 - **Invites only when asked** *(owner 2026-12-02)*: an appointment booked by texting HQ goes on the owner's calendar
   and the contact's page; the contact gets a calendar invite only when that text says "invite" ("…and invite them",
   "send Jeff an invite"). Checked in code, not left to the assistant.
+- **A showing moved to a new time** *(owner report 2027-01-02)*: a second confirmation for the same house, day and side
+  at a different time moves the saved showing (no second showing). Its open steps are made again for the new time;
+  any step already sent or done isn't sent again.
